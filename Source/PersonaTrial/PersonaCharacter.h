@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
@@ -7,6 +7,7 @@
 #include "PersonaInteraction.h"
 #include "PersonaCombat.h"
 #include "PersonaTraversal.h"
+#include "PersonaHeistVehicle.h"
 #include "PersonaCharacter.generated.h"
 
 class UCameraComponent;
@@ -44,11 +45,18 @@ public:
     virtual void OnEndCrouch(float HeightAdjust, float ScaledHeightAdjust) override;
     virtual void Landed(const FHitResult& Hit) override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    virtual void Jump() override;
+    virtual bool CanJumpInternal_Implementation() const override;
+    bool StationaryInteraction() const;
+    UPROPERTY(ReplicatedUsing=OnRep_Cashier) TObjectPtr<class APersonaCasinoCashier> CasinoCashier;
+    UFUNCTION() void OnRep_Cashier();
+    UPROPERTY(Replicated) bool CasinoPeeking=false;
     virtual void PossessedBy(AController* NewController) override;
     virtual void OnRep_PlayerState() override;
     virtual void OnRep_ReplicatedMovement() override;
     virtual void OnRep_ReplicatedBasedMovement() override;
     void ApplyLiftPosition(const FVector& Position,bool Moving);
+    void SetLiftFrame(USceneComponent* Frame,const FTransform& Relative,bool Active);
     bool IsLiftDriven() const { return bLiftDriven; }
     virtual FRotator GetBaseAimRotation() const override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -70,8 +78,38 @@ public:
     UPROPERTY(EditDefaultsOnly, Category="View") float ViewmodelFOV=90;
     UPROPERTY(EditDefaultsOnly, Category="View") float CrouchTransitionTime=.2f;
     void SetSprintIntent(bool Enabled);
+    void ContextJump();
+    UPROPERTY(ReplicatedUsing=OnRep_Vehicle) TObjectPtr<APersonaHeistVehicle> Vehicle;
+    UPROPERTY(ReplicatedUsing=OnRep_Vehicle) int32 VehicleSeat=-1;
+    UPROPERTY(ReplicatedUsing=OnRep_CasinoSeat) TObjectPtr<class APersonaCasinoTable> CasinoTable;
+    UPROPERTY(Replicated) TObjectPtr<class APersonaCasinoPiece> CasinoGripPiece;
+    UPROPERTY(Replicated) FVector_NetQuantize CasinoGripTarget;
+    UPROPERTY(Replicated) int32 CasinoGripAmount=0;
+    FName CasinoGesture;
+    float CasinoGestureUntil=0;
+    int64 CasinoGripSequence=0;
+    UPROPERTY(ReplicatedUsing=OnRep_CasinoSeat) int32 CasinoSeat=-1;
+    UFUNCTION() void OnRep_CasinoSeat();
+    UFUNCTION() void OnRep_Vehicle();
+    UFUNCTION(Server,Unreliable) void ServerDrive(APersonaHeistVehicle* Car,const FPersonaVehicleInput& Input,int32 Sequence);
+    UFUNCTION(Server,Reliable) void ServerVehicleAction(const FString& Action,int32 Value=0);
+    void TickVehicle(float Delta);
+    float VehicleInputElapsed=0;
+    int32 VehicleInputSequence=0;
+    float LastVehicleYaw=0;
+    bool bGearMouseMode=false;
+    bool bGearMouseHeld=false;
+    void GearMouseStart();
+    void GearMouseEnd();
+    float ClutchPedal=0;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="View") float MouseSensitivity = 0.75f;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="AI") bool bNPC = false;
+    FString GuardFaction;
+    bool bGuardTerritory=false;
+    FVector GuardCenter=FVector::ZeroVector;
+    FVector GuardExtent=FVector::ZeroVector;
+    bool InGuardTerritory(const FVector& Point) const;
+    bool IsGuardAlly(const APersonaCharacter* Other) const;
     UPROPERTY(ReplicatedUsing=OnRep_Sprinting, BlueprintReadOnly) bool bSprinting = false;
     UFUNCTION(Server, Reliable) void ServerSetSprinting(bool Enabled);
     UFUNCTION() void OnRep_Sprinting();
@@ -87,6 +125,11 @@ public:
     UPROPERTY(Replicated) float Water = 100;
     UPROPERTY(Replicated) bool bDryCollapse = false;
     bool bFieldMapOpen = false;
+    // Test controls are session-only; they never enter a character save.
+    bool bAdminGod=false;
+    bool bAdminFreezeVitals=false;
+    UPROPERTY(ReplicatedUsing=OnRep_AdminFly) bool bAdminFly=false;
+    UFUNCTION() void OnRep_AdminFly();
     float ThirstStep = 0;
     void RecoverFromThirst();
     UFUNCTION(Server,Reliable) void ServerWakeAlone();
@@ -174,6 +217,7 @@ private:
     void Fire();
     void AimStart();
     void AimEnd();
+    void RotateBuild(const FInputActionValue& Value);
     void ReloadStart();
     void ReloadEnd();
     void Pump();
@@ -205,6 +249,11 @@ private:
     void SlotOne();
     void SlotTwo();
     void SlotThree();
+    void SlotFour();
+    void SlotFive();
+    void SlotSix();
+    void SlotSeven();
+    void SlotEight();
     void VoiceStart();
     void VoiceEnd();
 };
@@ -222,6 +271,7 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation") TObjectPtr<class UBlendSpace> Locomotion;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation") TObjectPtr<class UAnimSequence> JumpClip;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation") TObjectPtr<class UAnimSequence> HandsClip;
+    UPROPERTY() TObjectPtr<class UAnimSequence> CasinoIdle;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation") TArray<TObjectPtr<class UAnimSequence>> AttackClips;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation") TObjectPtr<class UAnimSequence> HitClip;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation") TObjectPtr<class UAnimSequence> LandClip;

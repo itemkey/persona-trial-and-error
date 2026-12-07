@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PersonaMovement.generated.h"
@@ -10,6 +10,9 @@ class PERSONATRIAL_API UPersonaMovement : public UCharacterMovementComponent
     GENERATED_BODY()
 public:
     UPersonaMovement();
+    void SetExternalFrame(bool Active);
+    virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction) override;
+    virtual void ServerMove_PerformMovement(const FCharacterNetworkMoveData& MoveData) override;
     bool bWantsSprint = false;
     bool bWantsAim = false;
     UPROPERTY(EditAnywhere, Category="Movement") float AimSpeed = 300;

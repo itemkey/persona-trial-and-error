@@ -1,6 +1,6 @@
 param([string]$PersonaEngineRoot,[string]$Blender='D:\save_artapps\Blender\blender.exe',[switch]$Retarget)
 . "$PSScriptRoot\Common.ps1"
-$source=Join-Path $PersonaProjectRoot 'blender\persona_01.blend'
+$source=$PersonaBlenderProject
 $before=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
 & $Blender --background --disable-autoexec $source --python "$PSScriptRoot\update_hinges.py"
 if($LASTEXITCODE -ne 0){throw 'Hinge validation failed.'}

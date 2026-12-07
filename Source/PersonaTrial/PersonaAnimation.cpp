@@ -1,4 +1,6 @@
 #include "PersonaCharacter.h"
+#include "PersonaCasinoTables.h"
+#include "GameFramework/GameStateBase.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimNode_SequencePlayer.h"
 #include "AnimNodes/AnimNode_BlendSpacePlayer.h"
@@ -21,7 +23,8 @@ struct FPersonaAnimProxy : FAnimInstanceProxy
 {
     FPersonaGaitPlayer Walk, CrouchWalk;
     FAnimNode_SequencePlayer_Standalone Jump;
-    FAnimNode_SequencePlayer_Standalone Hands;
+    FAnimNode_SequencePlayer_Standalone Hands, CasinoPose;
+    bool CasinoSeated=false;float CasinoGripWeight=0;FVector CasinoHands[2],CasinoPoles[2];
     FAnimNode_SequencePlayer_Standalone Attack, Hit, HitReference, Land, Stance, Climb, Death;
     bool bNPC=false,bTransition=false;
     float GaitPhase=0,PoseDelta=.016f,TransitionAge=1,TransitionDuration=.2f;
@@ -58,6 +61,7 @@ struct FPersonaAnimProxy : FAnimInstanceProxy
         Climb.SetSequence(A->ClimbClip); Climb.SetLoopAnimation(false);
         Death.SetSequence(A->DeathClips.IsEmpty() ? nullptr : A->DeathClips[0].Get()); Death.SetLoopAnimation(false);
         Jump.SetSequence(A->JumpClip); Jump.SetLoopAnimation(false);
+        CasinoPose.SetSequence(A->CasinoIdle);CasinoPose.SetLoopAnimation(true);
         Hands.SetSequence(A->HandsClip); Hands.SetLoopAnimation(true);
         Attack.SetSequence(A->AttackClips.IsEmpty() ? nullptr : A->AttackClips[0].Get()); Attack.SetLoopAnimation(false);
         Hit.SetSequence(A->HitClip); Hit.SetLoopAnimation(false);
@@ -66,7 +70,7 @@ struct FPersonaAnimProxy : FAnimInstanceProxy
         FAnimationInitializeContext Context(this);
         Walk.Initialize_AnyThread(Context); Jump.Initialize_AnyThread(Context); Hands.Initialize_AnyThread(Context);
         Attack.Initialize_AnyThread(Context); Hit.Initialize_AnyThread(Context); Land.Initialize_AnyThread(Context); CrouchWalk.Initialize_AnyThread(Context); Stance.Initialize_AnyThread(Context); Climb.Initialize_AnyThread(Context); Death.Initialize_AnyThread(Context);
-        HitReference.Initialize_AnyThread(Context);
+        HitReference.Initialize_AnyThread(Context);CasinoPose.Initialize_AnyThread(Context);
     }
     virtual void PreUpdate(UAnimInstance* Instance, float Delta) override
     {
@@ -206,6 +210,44 @@ struct FPersonaAnimProxy : FAnimInstanceProxy
             }
             bTargetsInitialized = true;
         }
+        if(auto C=Cast<APersonaCharacter>(Instance->TryGetPawnOwner()))
+        {
+            CasinoSeated=C->CasinoTable && Instance->GetSkelMeshComponent()==C->GetMesh();
+            const bool Dueling=CasinoSeated && C->CasinoTable->HasDuelWeapon(C);const bool Peeking=CasinoSeated && C->CasinoPeeking;const bool Holding=CasinoSeated && (IsValid(C->CasinoGripPiece) || Peeking);CasinoGripWeight=FMath::FInterpTo(CasinoGripWeight,CasinoSeated?1.f:0.f,Delta,14);
+            if(CasinoSeated)
+            {
+                auto Clip=A->CasinoIdle.Get();if(auto Kit=C->CasinoTable->Assets())
+                {
+                    FName Name=Dueling?(C->CasinoTable->DuelStage==1?FName(TEXT("PlayerDuelPickup")):C->CasinoTable->DuelStage==2?FName(TEXT("PlayerDuelAim")):C->CasinoTable->DuelStage==3?FName(TEXT("PlayerDuelFire")):FName(TEXT("PlayerDuelReturn"))):Holding?(Peeking || C->CasinoGripPiece->PieceRole==TEXT("Card")?FName(TEXT("TablePeek")):FName(TEXT("PlayerReach"))):C->CasinoGestureUntil>C->GetWorld()->GetTimeSeconds()?C->CasinoGesture:NAME_None;
+                    if(auto Rest=Kit->Animations.FindRef(TEXT("TableIdle")))Clip=Rest;if(auto Action=Kit->Animations.FindRef(Name))Clip=Action;
+                }
+                if(CasinoPose.GetSequence()!=Clip){CasinoPose.SetSequence(Clip);CasinoPose.SetAccumulatedTime(0);}
+                CasinoPose.SetLoopAnimation(!Holding && C->CasinoGestureUntil<C->GetWorld()->GetTimeSeconds());CasinoPose.SetPlayRate(Holding && CasinoPose.GetAccumulatedTime()>=.6f?0:1);
+                if(Dueling){
+                    const auto Mesh=C->GetMesh()->GetComponentTransform();auto Kit=C->CasinoTable->Assets();const auto Pose=C->CasinoTable->DuelWeaponPose();
+                    CasinoHands[0]=Mesh.InverseTransformPosition(C->CasinoTable->RestHand(C->CasinoSeat,0));CasinoHands[1]=Mesh.InverseTransformPosition(Pose.TransformPosition(Kit?Kit->DuelGunGrip:FVector(0,4.5f,2.5f))+Pose.GetRotation().GetAxisY()*6-FVector(0,0,7));
+                    if(Kit){const int32 Stage=C->CasinoTable->DuelStage;const float Duration=Stage==1?Kit->DuelPickupSeconds:Stage==3?Kit->DuelFireSeconds:Stage==4?Kit->DuelReturnSeconds:1.f;CasinoPose.SetLoopAnimation(Stage==2);CasinoPose.SetPlayRate(Stage==2?1.f:CasinoPose.GetSequence()->GetPlayLength()/Duration);const float T=FMath::Clamp(1-(C->CasinoTable->DuelStageEnd-C->GetWorld()->GetGameState()->GetServerWorldTimeSeconds())/Duration,0.f,1.f);if(Stage==4)CasinoHands[1]=FMath::Lerp(CasinoHands[1],Mesh.InverseTransformPosition(C->CasinoTable->RestHand(C->CasinoSeat,1)),FMath::SmoothStep(.2f,.8f,T));}
+                    for(int32 Side=0;Side<2;++Side)CasinoPoles[Side]=Mesh.InverseTransformPosition(C->GetActorLocation()+C->GetActorRightVector()*(Side?55.f:-55.f)+C->GetActorForwardVector()*20+FVector(0,0,35));
+                }
+                else if(Holding)
+                {
+                    const auto Mesh=C->GetMesh()->GetComponentTransform();const FVector Right=C->GetActorRightVector();
+                    const bool Card=Peeking || C->CasinoGripPiece->PieceRole==TEXT("Card");const FVector Grip=Peeking?C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*49-C->Camera->GetUpVector()*8:C->CasinoGripTarget;const FVector Normal=(C->GetPawnViewLocation()-Grip).GetSafeNormal();
+                    if(Peeking){int32 Count=2;for(const auto& P:C->CasinoTable->VisiblePlayers)if(P.Id==C->PersistentId)Count=P.Cards;const float Span=FMath::Max(8.f,(Count-1)*4.25f+2);for(int32 Side=0;Side<2;++Side)CasinoHands[Side]=Mesh.InverseTransformPosition(C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*51-C->Camera->GetUpVector()*16+C->Camera->GetRightVector()*(Side?Span:-Span));}
+                    else{CasinoHands[1]=Mesh.InverseTransformPosition(Grip+(Card?-Normal*5+Right*17-C->Camera->GetUpVector()*7:FVector(0,0,-3)));CasinoHands[0]=Mesh.InverseTransformPosition(C->CasinoTable->RestHand(C->CasinoSeat,0));}
+                    for(int32 Side=0;Side<2;++Side)CasinoPoles[Side]=Mesh.InverseTransformPosition(C->GetActorLocation()+C->GetActorRightVector()*(Side?55.f:-55.f)+C->GetActorForwardVector()*20+FVector(0,0,35));
+                }
+                else
+                {
+                    const auto Mesh=C->GetMesh()->GetComponentTransform();const FVector Centre=C->CasinoTable->CardPoint(C->CasinoSeat);const auto Rotation=C->CasinoTable->Facing(C->CasinoSeat);const float Gesture=C->CasinoGestureUntil>C->GetWorld()->GetTimeSeconds()?FMath::Sin((C->CasinoGestureUntil-C->GetWorld()->GetTimeSeconds())/1.35f*PI):0;
+                    for(int32 Side=0;Side<2;++Side){CasinoHands[Side]=Mesh.InverseTransformPosition(C->CasinoTable->RestHand(C->CasinoSeat,Side)+FVector(0,0,Side?Gesture*5:0));CasinoPoles[Side]=Mesh.InverseTransformPosition(C->GetActorLocation()+C->GetActorRightVector()*(Side?55.f:-55.f)+C->GetActorForwardVector()*20+FVector(0,0,35));}
+                }
+            }
+        }
+        if(auto C=Cast<APersonaCharacter>(Instance->TryGetPawnOwner());C && IsValid(C->CasinoGripPiece) && C->CasinoGripPiece->Cashier)
+        {
+            const auto Mesh=Instance->GetSkelMeshComponent()->GetComponentTransform();HandTargets[1]=Mesh.InverseTransformPosition(C->CasinoGripTarget-FVector(0,0,3));ElbowTargets[1]=HandTargets[1]+FVector(-40,20,-30);HandTargets[0]=Mesh.InverseTransformPosition(C->GetActorLocation()-C->GetActorRightVector()*25+FVector(0,0,20));ElbowTargets[0]=HandTargets[0]+FVector(40,20,-20);CarryAlpha=1;
+        }
         AirAlpha = FMath::FInterpTo(AirAlpha, bFalling ? 1.f : 0.f, Delta, 10);
         CrouchAlpha = FMath::FInterpTo(CrouchAlpha, bCrouched ? 1.f : 0.f, Delta, 10);
     }
@@ -215,7 +257,7 @@ struct FPersonaAnimProxy : FAnimInstanceProxy
         FAnimationCacheBonesContext Context(this);
         Walk.CacheBones_AnyThread(Context); Jump.CacheBones_AnyThread(Context); Hands.CacheBones_AnyThread(Context);
         Attack.CacheBones_AnyThread(Context); Hit.CacheBones_AnyThread(Context); Land.CacheBones_AnyThread(Context); CrouchWalk.CacheBones_AnyThread(Context); Stance.CacheBones_AnyThread(Context); Climb.CacheBones_AnyThread(Context); Death.CacheBones_AnyThread(Context);
-        HitReference.CacheBones_AnyThread(Context);
+        HitReference.CacheBones_AnyThread(Context);CasinoPose.CacheBones_AnyThread(Context);
     }
     virtual void UpdateAnimationNode(const FAnimationUpdateContext& Context) override
     {
@@ -227,10 +269,27 @@ struct FPersonaAnimProxy : FAnimInstanceProxy
         if(bNPC) { Walk.SetPlayRate(0); Walk.SetAccumulatedTime(GaitPhase); }
         Walk.Update_AnyThread(Context); Jump.Update_AnyThread(Context); Hands.Update_AnyThread(Context);
         Attack.Update_AnyThread(Context); Hit.Update_AnyThread(Context); Land.Update_AnyThread(Context); CrouchWalk.Update_AnyThread(Context); Stance.Update_AnyThread(Context); Climb.Update_AnyThread(Context); Death.Update_AnyThread(Context);
-        HitReference.Update_AnyThread(Context);
+        HitReference.Update_AnyThread(Context);CasinoPose.Update_AnyThread(Context);
     }
     virtual bool Evaluate(FPoseContext& Output) override
     {
+        if(CasinoSeated && CasinoPose.GetSequence())
+        {
+            CasinoPose.Evaluate_AnyThread(Output);
+            if(CasinoGripWeight>.001f)
+            {
+                FCSPose<FCompactPose> Pose;Pose.InitPose(Output.Pose);
+                auto Bone=[&](const FString& Name){const int32 Index=Output.Pose.GetBoneContainer().GetPoseBoneIndexForBoneName(FName(Name));return Index==INDEX_NONE?FCompactPoseBoneIndex(INDEX_NONE):Output.Pose.GetBoneContainer().MakeCompactPoseIndex(FMeshPoseBoneIndex(Index));};
+                for(int32 Side=0;Side<2;++Side)
+                {
+                    const FString Suffix=Side==0?TEXT("_l"):TEXT("_r");const auto Upper=Bone(TEXT("upperarm")+Suffix),Lower=Bone(TEXT("lowerarm")+Suffix),Hand=Bone(TEXT("hand")+Suffix);if(Upper==INDEX_NONE || Lower==INDEX_NONE || Hand==INDEX_NONE)continue;
+                    auto Shoulder=Pose.GetComponentSpaceTransform(Upper),Elbow=Pose.GetComponentSpaceTransform(Lower),Wrist=Pose.GetComponentSpaceTransform(Hand);const FQuat Relative=Elbow.GetRotation().Inverse()*Wrist.GetRotation();
+                    AnimationCore::SolveTwoBoneIK(Shoulder,Elbow,Wrist,CasinoPoles[Side],CasinoHands[Side],false,1,1);Wrist.SetRotation(Elbow.GetRotation()*Relative);
+                    Output.Pose[Upper].BlendWith(Shoulder.GetRelativeTransform(Pose.GetComponentSpaceTransform(Output.Pose.GetParentBoneIndex(Upper))),CasinoGripWeight);Output.Pose[Lower].BlendWith(Elbow.GetRelativeTransform(Shoulder),CasinoGripWeight);Output.Pose[Hand].BlendWith(Wrist.GetRelativeTransform(Elbow),CasinoGripWeight);
+                }
+            }
+            return true;
+        }
         if(!FrozenPose.IsEmpty())
         {
             Output.ResetToRefPose();
@@ -443,6 +502,7 @@ void UPersonaAnimInstance::NativeInitializeAnimation()
     if(!ClimbClip) ClimbClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Persona/Animation/Stances/Climb.Climb"));
     if(DeathClips.IsEmpty()) for(const FString Name:{FString(TEXT("MM_Death_Back_01")),FString(TEXT("MM_Death_Front_01")),FString(TEXT("MM_Death_Right_01")),FString(TEXT("MM_Death_Left_01"))})
         DeathClips.Add(LoadObject<UAnimSequence>(nullptr,*(TEXT("/Game/Persona/Animation/Retargeted/P_")+Name+TEXT(".P_")+Name)));
+    CasinoIdle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Persona/Heists/Animations/A_Seated.A_Seated"));
     Super::NativeInitializeAnimation();
 }
 FAnimInstanceProxy* UPersonaAnimInstance::CreateAnimInstanceProxy() { return new FPersonaAnimProxy(this); }

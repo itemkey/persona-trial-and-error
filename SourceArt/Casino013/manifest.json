@@ -1,0 +1,1543 @@
+{
+  "meshes": {
+    "SM_Wheel": {
+      "materials": [
+        "Tableplay | Off white",
+        "Tableplay | Charcoal",
+        "Tableplay | Metal",
+        "Casino016 | Pocket red",
+        "Casino016 | Pocket green"
+      ],
+      "pickup": false
+    },
+    "SM_Card_00": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_01": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_02": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_03": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_04": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_05": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_06": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_07": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_08": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_09": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_10": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_11": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_12": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_13": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_14": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_15": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_16": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_17": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_18": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_19": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_20": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_21": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_22": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_23": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_24": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_25": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_26": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_27": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_28": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_29": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_30": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_31": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_32": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_33": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_34": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_35": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_36": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_37": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_38": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Red ink"
+      ],
+      "pickup": false
+    },
+    "SM_Card_39": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_40": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_41": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_42": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_43": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_44": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_45": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_46": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_47": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_48": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_49": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_50": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_51": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Print"
+      ],
+      "pickup": false
+    },
+    "SM_Card_Back": {
+      "materials": [
+        "Casino013 | Paper and lettering",
+        "Casino013 | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_Chip": {
+      "materials": [
+        "Casino013 | Paper and lettering",
+        "Casino013 | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_Die": {
+      "materials": [
+        "Casino013 | Paper and lettering",
+        "Casino013 | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_NPCChair": {
+      "materials": [
+        "Casino | Lab | Carbon",
+        "Casino | Lab | Oxidised brass",
+        "Casino | Lab | Gunmetal",
+        "Lab | Oxblood enamel"
+      ],
+      "pickup": false
+    },
+    "SM_BetLine": {
+      "materials": [
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    },
+    "SM_BetSpot": {
+      "materials": [
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    },
+    "SM_CashTray": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Metal"
+      ],
+      "pickup": false
+    },
+    "SM_Chip_1": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    },
+    "SM_Chip_100": {
+      "materials": [
+        "Tableplay | Metal",
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    },
+    "SM_Chip_25": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    },
+    "SM_Chip_5": {
+      "materials": [
+        "Tableplay | Metal",
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    },
+    "SM_DealerButton": {
+      "materials": [
+        "Tableplay | Off white",
+        "Tableplay | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_InventoryTray": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Metal"
+      ],
+      "pickup": false
+    },
+    "SM_ModeDraw": {
+      "materials": [
+        "Tableplay | Off white",
+        "Tableplay | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_ModeHoldem": {
+      "materials": [
+        "Tableplay | Off white",
+        "Tableplay | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_Muck": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Metal"
+      ],
+      "pickup": false
+    },
+    "SM_PlayingRack": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Metal"
+      ],
+      "pickup": false
+    },
+    "SM_RouletteLayout": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Off white",
+        "Tableplay014 | Roulette zero",
+        "Tableplay014 | Roulette red",
+        "Tableplay014 | Roulette black"
+      ],
+      "pickup": false
+    },
+    "SM_LiftTransit": {
+      "materials": [
+        "Casino013 | Steel",
+        "Casino013 | Paper and lettering"
+      ],
+      "pickup": false
+    },
+    "SM_DuelGun": {
+      "materials": [
+        "Tableplay | Charcoal",
+        "Tableplay | Metal"
+      ],
+      "pickup": false
+    },
+    "SM_CashBill": {
+      "materials": [
+        "Tableplay | Off white",
+        "Tableplay | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_CashBundle": {
+      "materials": [
+        "Tableplay | Off white",
+        "Tableplay | Charcoal"
+      ],
+      "pickup": false
+    },
+    "SM_RouletteBall": {
+      "materials": [
+        "Tableplay | Off white"
+      ],
+      "pickup": false
+    }
+  },
+  "materials": {
+    "Casino013 | Steel": {
+      "color": [
+        0.10999999940395355,
+        0.11999999731779099,
+        0.12999999523162842,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Casino013 | Paper and lettering": {
+      "color": [
+        0.7200000286102295,
+        0.7200000286102295,
+        0.6899999976158142,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Warm paper": {
+      "color": [
+        0.8199999928474426,
+        0.8100000023841858,
+        0.7599999904632568,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Print": {
+      "color": [
+        0.008999999612569809,
+        0.010999999940395355,
+        0.012000000104308128,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Red ink": {
+      "color": [
+        0.30000001192092896,
+        0.02500000037252903,
+        0.02500000037252903,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino013 | Paper and lettering": {
+      "color": [
+        0.7200000286102295,
+        0.7200000286102295,
+        0.6899999976158142,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino013 | Charcoal": {
+      "color": [
+        0.02500000037252903,
+        0.02800000086426735,
+        0.029999999329447746,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Carbon": {
+      "color": [
+        0.014000000432133675,
+        0.017999999225139618,
+        0.020999999716877937,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Oxidised brass": {
+      "color": [
+        0.4099999964237213,
+        0.3089999854564667,
+        0.1770000010728836,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Gunmetal": {
+      "color": [
+        0.14800000190734863,
+        0.16200000047683716,
+        0.164000004529953,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Oxblood enamel": {
+      "color": [
+        0.13899999856948853,
+        0.03799999877810478,
+        0.04399999976158142,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Tableplay | Off white": {
+      "color": [
+        0.800000011920929,
+        0.8100000023841858,
+        0.7900000214576721,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.8500000238418579
+    },
+    "Tableplay | Charcoal": {
+      "color": [
+        0.02500000037252903,
+        0.02800000086426735,
+        0.029999999329447746,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.8500000238418579
+    },
+    "Tableplay | Metal": {
+      "color": [
+        0.12999999523162842,
+        0.15000000596046448,
+        0.1599999964237213,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Tableplay014 | Roulette zero": {
+      "color": [
+        0.017999999225139618,
+        0.07000000029802322,
+        0.04500000178813934,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.8999999761581421
+    },
+    "Tableplay014 | Roulette red": {
+      "color": [
+        0.23999999463558197,
+        0.017999999225139618,
+        0.023000000044703484,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.8999999761581421
+    },
+    "Tableplay014 | Roulette black": {
+      "color": [
+        0.008999999612569809,
+        0.010999999940395355,
+        0.012000000104308128,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.8999999761581421
+    },
+    "Casino016 | Pocket red": {
+      "color": [
+        0.2800000011920929,
+        0.03500000014901161,
+        0.03500000014901161,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino016 | Pocket green": {
+      "color": [
+        0.03500000014901161,
+        0.18000000715255737,
+        0.10999999940395355,
+        1.0
+      ],
+      "emission": 0.0
+    }
+  },
+  "tables": [
+    {
+      "index": 0,
+      "kind": "Cards",
+      "position": [
+        0.0,
+        -20.000000298023224,
+        0.0
+      ],
+      "exits": [
+        [
+          -148.50000143051147,
+          209.5499947667122,
+          93.99999976158142
+        ],
+        [
+          -170.50000429153442,
+          184.1499999165535,
+          93.99999976158142
+        ],
+        [
+          148.50000143051147,
+          209.5499947667122,
+          93.99999976158142
+        ],
+        [
+          170.50000429153442,
+          184.1499999165535,
+          93.99999976158142
+        ],
+        [
+          -270.0000047683716,
+          -32.99999684095383,
+          93.99999976158142
+        ],
+        [
+          -309.99999046325684,
+          -29.000000655651093,
+          93.99999976158142
+        ],
+        [
+          270.0000047683716,
+          -32.99999684095383,
+          93.99999976158142
+        ],
+        [
+          309.99999046325684,
+          -29.000000655651093,
+          93.99999976158142
+        ]
+      ],
+      "views": [
+        {
+          "position": [
+            -110.0,
+            127.0,
+            144.0
+          ],
+          "rotation": [
+            -16.427677103139473,
+            -55.28139517862478,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            110.0,
+            127.0,
+            144.0
+          ],
+          "rotation": [
+            -16.427677103139473,
+            -124.71860482137522,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            -200.0,
+            -19.999998092651367,
+            144.0
+          ],
+          "rotation": [
+            -15.776236205716906,
+            7.1250156016674255,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            200.0,
+            -19.999998092651367,
+            144.0
+          ],
+          "rotation": [
+            -15.776236205716906,
+            172.8749843983326,
+            0.0
+          ]
+        }
+      ],
+      "rest_hands": [
+        [
+          -142.0,
+          87.0,
+          83.80000305175781
+        ],
+        [
+          -78.0,
+          87.0,
+          83.80000305175781
+        ],
+        [
+          78.0,
+          87.0,
+          83.80000305175781
+        ],
+        [
+          142.0,
+          87.0,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          -52.0,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          12.0,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          12.0,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          -52.0,
+          83.80000305175781
+        ]
+      ]
+    },
+    {
+      "index": 4,
+      "kind": "Blackjack",
+      "position": [
+        -340.00000953674316,
+        -490.00000953674316,
+        0.0
+      ],
+      "exits": [
+        [
+          -148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          -170.49999237060547,
+          184.15000438690186,
+          93.99999976158142
+        ],
+        [
+          148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          170.50000429153442,
+          184.15000438690186,
+          93.99999976158142
+        ],
+        [
+          -269.9999809265137,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          -309.99999046325684,
+          -28.999996185302734,
+          93.99999976158142
+        ],
+        [
+          270.00001072883606,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          310.00000834465027,
+          -28.999996185302734,
+          93.99999976158142
+        ]
+      ],
+      "views": [
+        {
+          "position": [
+            -109.99999237060547,
+            127.0,
+            144.0
+          ],
+          "rotation": [
+            -16.427677103139473,
+            -55.28139517862478,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            109.99999237060547,
+            127.0,
+            144.0
+          ],
+          "rotation": [
+            -16.427677103139473,
+            -124.71860482137522,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            -200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            7.125009623792363,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            172.87499037620762,
+            0.0
+          ]
+        }
+      ],
+      "rest_hands": [
+        [
+          -142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -78.0000228881836,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          78.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          -52.0,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          -52.0,
+          83.80000305175781
+        ]
+      ]
+    },
+    {
+      "index": 1,
+      "kind": "Dice",
+      "position": [
+        340.00000953674316,
+        -490.00000953674316,
+        0.0
+      ],
+      "exits": [
+        [
+          -148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          -170.50000429153442,
+          184.15000438690186,
+          93.99999976158142
+        ],
+        [
+          148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          170.49999237060547,
+          184.15000438690186,
+          93.99999976158142
+        ],
+        [
+          -270.00001072883606,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          -310.00000834465027,
+          -28.999996185302734,
+          93.99999976158142
+        ],
+        [
+          269.9999809265137,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          309.99999046325684,
+          -28.999996185302734,
+          93.99999976158142
+        ]
+      ],
+      "views": [
+        {
+          "position": [
+            -109.99999237060547,
+            127.0,
+            144.0
+          ],
+          "rotation": [
+            -16.427677103139473,
+            -55.28139517862478,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            109.99999237060547,
+            127.0,
+            144.0
+          ],
+          "rotation": [
+            -16.427677103139473,
+            -124.71860482137522,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            -200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            7.125009623792363,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            172.87499037620762,
+            0.0
+          ]
+        }
+      ],
+      "rest_hands": [
+        [
+          -142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -78.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          78.0000228881836,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          -52.0,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          -52.0,
+          83.80000305175781
+        ]
+      ]
+    },
+    {
+      "index": 2,
+      "kind": "Roulette",
+      "position": [
+        -340.00000953674316,
+        -930.0000190734863,
+        0.0
+      ],
+      "exits": [
+        [
+          -148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          -170.49999237060547,
+          184.15002822875977,
+          93.99999976158142
+        ],
+        [
+          148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          170.50000429153442,
+          184.15002822875977,
+          93.99999976158142
+        ],
+        [
+          -269.9999809265137,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          -309.99999046325684,
+          -28.999996185302734,
+          93.99999976158142
+        ],
+        [
+          270.00001072883606,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          310.00000834465027,
+          -28.999996185302734,
+          93.99999976158142
+        ]
+      ],
+      "views": [
+        {
+          "position": [
+            -109.99999237060547,
+            126.99995422363281,
+            144.0
+          ],
+          "rotation": [
+            -16.427681308507857,
+            -55.28138443632625,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            109.99999237060547,
+            126.99995422363281,
+            144.0
+          ],
+          "rotation": [
+            -16.427681308507857,
+            -124.71861556367375,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            -200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            7.125009623792363,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            172.87499037620762,
+            0.0
+          ]
+        }
+      ],
+      "rest_hands": [
+        [
+          -142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -78.0000228881836,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          78.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          -51.99995040893555,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          -51.99995040893555,
+          83.80000305175781
+        ]
+      ]
+    },
+    {
+      "index": 3,
+      "kind": "Russian",
+      "position": [
+        340.00000953674316,
+        -930.0000190734863,
+        0.0
+      ],
+      "exits": [
+        [
+          -148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          -170.50000429153442,
+          184.15002822875977,
+          93.99999976158142
+        ],
+        [
+          148.50001335144043,
+          209.54999923706055,
+          93.99999976158142
+        ],
+        [
+          170.49999237060547,
+          184.15002822875977,
+          93.99999976158142
+        ],
+        [
+          -270.00001072883606,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          -310.00000834465027,
+          -28.999996185302734,
+          93.99999976158142
+        ],
+        [
+          269.9999809265137,
+          -32.99999237060547,
+          93.99999976158142
+        ],
+        [
+          309.99999046325684,
+          -28.999996185302734,
+          93.99999976158142
+        ]
+      ],
+      "views": [
+        {
+          "position": [
+            -109.99999237060547,
+            126.99995422363281,
+            144.0
+          ],
+          "rotation": [
+            -16.427681308507857,
+            -55.28138443632625,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            109.99999237060547,
+            126.99995422363281,
+            144.0
+          ],
+          "rotation": [
+            -16.427681308507857,
+            -124.71861556367375,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            -200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            7.125009623792363,
+            0.0
+          ]
+        },
+        {
+          "position": [
+            200.0,
+            -19.999980926513672,
+            144.0
+          ],
+          "rotation": [
+            -15.776236401222912,
+            172.87499037620762,
+            0.0
+          ]
+        }
+      ],
+      "rest_hands": [
+        [
+          -142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -78.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          78.0000228881836,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          142.0,
+          86.99998474121094,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          -51.99995040893555,
+          83.80000305175781
+        ],
+        [
+          -159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          11.999988555908203,
+          83.80000305175781
+        ],
+        [
+          159.99998474121094,
+          -51.99995040893555,
+          83.80000305175781
+        ]
+      ]
+    }
+  ],
+  "animations": [
+    "Idle",
+    "Deal",
+    "Collect",
+    "Reveal",
+    "PushChips",
+    "Shuffle",
+    "RollDice",
+    "SpinWheel",
+    "PlayerReach",
+    "PlayerPeek",
+    "PlayerTap",
+    "PlayerStand",
+    "PlayerThrow",
+    "CashierIdle",
+    "CashierExchange",
+    "TableIdle",
+    "TablePeek",
+    "TableLounge",
+    "PlayerDuelPickup",
+    "PlayerDuelAim",
+    "PlayerDuelFire",
+    "PlayerDuelReturn",
+    "DealerDuelPickup",
+    "DealerDuelAim",
+    "DealerDuelFire",
+    "DealerDuelReturn"
+  ],
+  "source": "E:\\creativity\\persona\\blender_project\\persona_01.blend",
+  "source_sha256": "3de87afc89e9de97e965e2434ecf593798b842cda9b63d717f17bb4c3afd0cfe",
+  "cashier": [
+    -557.9999923706055,
+    162.5,
+    112.00000047683716
+  ],
+  "cashier_actor": [
+    -605.0000190734863,
+    162.5,
+    0.0
+  ],
+  "vehicle_camera": [
+    45,
+    -40,
+    127
+  ],
+  "hide_table_label_meshes": [
+    "SM_Casino_13_Decor"
+  ],
+  "inspection": {
+    "cards": [
+      70,
+      0,
+      21
+    ],
+    "dice": [
+      70,
+      0,
+      12
+    ]
+  },
+  "wheel_sequence": [
+    0,
+    32,
+    15,
+    19,
+    4,
+    21,
+    2,
+    25,
+    17,
+    34,
+    6,
+    27,
+    13,
+    36,
+    11,
+    30,
+    8,
+    23,
+    10,
+    5,
+    24,
+    16,
+    33,
+    1,
+    20,
+    14,
+    31,
+    9,
+    22,
+    18,
+    29,
+    7,
+    28,
+    12,
+    35,
+    3,
+    26
+  ],
+  "casino017_timings": {
+    "dice_roll_seconds": 3.0,
+    "dice_dealer_roll_seconds": 4.0,
+    "duel_pickup_seconds": 1.1,
+    "duel_hold_seconds": 1.8,
+    "duel_fire_seconds": 0.65,
+    "duel_return_seconds": 1.0
+  }
+}

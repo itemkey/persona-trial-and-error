@@ -25,6 +25,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Persona|Editor")
     static void ConfigureBodyPhysics(class UPhysicsAsset* Asset);
     UFUNCTION(BlueprintCallable, Category="Persona|Editor")
+    static void ConfigureCarPhysics(class UPhysicsAsset* Asset,class USkeletalMesh* Mesh);
+    UFUNCTION(BlueprintCallable, Category="Persona|Editor")
     static void ConfigureNPCPhysics(class UPhysicsAsset* Asset,class USkeletalMesh* Mesh);
     UFUNCTION(BlueprintCallable, Category="Persona|Editor")
     static void ConfigureNPCBlend(class UBlendSpace* Blend,bool Crouched);

@@ -9,6 +9,9 @@
 #include "PersonaInteraction.h"
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
+#include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 #if WITH_EDITOR
 #include "CanvasTypes.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -20,6 +23,25 @@
 #include "RenderingThread.h"
 #endif
 
+void UPersonaAssetTools::ConfigureCarPhysics(UPhysicsAsset* Asset,USkeletalMesh* Mesh)
+{
+#if WITH_EDITOR
+    if(!Asset || !Mesh)return;
+    Asset->SkeletalBodySetups.Reset();Asset->ConstraintSetup.Reset();
+    auto Body=NewObject<USkeletalBodySetup>(Asset);Body->BoneName=Mesh->GetRefSkeleton().GetBoneName(0);Body->PhysicsType=PhysType_Simulated;Body->CollisionTraceFlag=CTF_UseSimpleAsComplex;
+    // Chaos reads the component's root body. FBX retains an armature parent
+    // above Root, so the chassis belongs to that first bone in mesh space.
+    const auto Bounds = Mesh->GetImportedBounds();
+    FKBoxElem Box;
+    Box.Center = FVector(Bounds.Origin.X, 0, 71);
+    Box.X = 2 * Bounds.BoxExtent.X - 46; // Recess the chassis behind each bumper.
+    Box.Y = 165;
+    Box.Z = 80;
+    Body->AggGeom.BoxElems.Add(Box);
+    Body->DefaultInstance.LinearDamping=.05f;Body->DefaultInstance.AngularDamping=.3f;Body->DefaultInstance.bOverrideMass=true;Body->DefaultInstance.SetMassOverride(1100);
+    Body->InvalidatePhysicsData();Body->CreatePhysicsMeshes();Asset->SkeletalBodySetups.Add(Body);Asset->UpdateBodySetupIndexMap();Asset->UpdateBoundsBodiesArray();Asset->MarkPackageDirty();Mesh->SetPhysicsAsset(Asset);Mesh->MarkPackageDirty();
+#endif
+}
 UTexture2D* UPersonaAssetTools::BakeItemIcon(UPersonaItemDefinition* Item,const FString& PackagePath)
 {
 #if WITH_EDITOR

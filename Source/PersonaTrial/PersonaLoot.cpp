@@ -10,7 +10,7 @@ void UPersonaLoot::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 FPersonaInventoryRecord UPersonaLoot::Capture(APersonaProp* Item)
 {
     FPersonaInventoryRecord R;
-    if (Item) { R.ActorClass=Item->GetClass()->GetPathName(); R.Definition=Item->Definition ? Item->Definition->GetPathName() : FString(); R.Id=Item->PersistentItemId; R.Quantity=Item->Quantity; R.Weapon=Item->WeaponState; }
+    if (Item) { R.ActorClass=Item->GetClass()->GetPathName(); R.Definition=Item->Definition ? Item->Definition->GetPathName() : FString(); R.Id=Item->PersistentItemId;R.TrialRun=Item->TrialRun; R.Quantity=Item->Quantity; R.Weapon=Item->WeaponState; }
     if(Item) if(auto L=Item->FindComponentByClass<UPersonaLoot>())
     { FPersonaContainerState S;S.Items=L->Items;S.Compartments=L->Compartments;S.Capacity=L->Capacity;FJsonObjectConverter::UStructToJsonObjectString(S,R.ContainerState); }
     return R;
@@ -31,6 +31,7 @@ APersonaProp* UPersonaLoot::Spawn(UWorld* World,const FPersonaInventoryRecord& R
     P->Definition=R.Definition.IsEmpty() ? nullptr : LoadObject<UPersonaItemDefinition>(nullptr,*R.Definition);
     P->Quantity=FMath::Clamp(R.Quantity,1,P->StackLimit()); P->WeaponState=R.Weapon;
     P->PersistentItemId=R.Id.IsEmpty() ? FGuid::NewGuid().ToString() : R.Id;
+    P->TrialRun=R.TrialRun;
     P->FinishSpawning(Transform);RestoreContainer(P,R.ContainerState);return P;
 }
 bool UPersonaLoot::Take(APersonaCharacter* C,int32 Index,FName Part)

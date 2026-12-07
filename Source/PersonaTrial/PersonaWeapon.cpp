@@ -1,4 +1,5 @@
-#include "PersonaWeapon.h"
+﻿#include "PersonaWeapon.h"
+#include "PersonaHeists.h"
 #include "PersonaCharacter.h"
 #include "PersonaInteraction.h"
 #include "PersonaLoot.h"
@@ -69,7 +70,7 @@ void UPersonaWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 { Super::GetLifetimeReplicatedProps(OutLifetimeProps); DOREPLIFETIME(UPersonaWeapon,Action); DOREPLIFETIME(UPersonaWeapon,ActionStart); DOREPLIFETIME(UPersonaWeapon,bAiming); }
 APersonaProp* UPersonaWeapon::Item() const
 { auto C=Cast<APersonaCharacter>(GetOwner()); auto P=C ? C->Interaction->Held.Get() : nullptr; return P && P->Definition && P->Definition->bShotgun ? P : nullptr; }
-bool UPersonaWeapon::CanAct() const { auto C=Cast<APersonaCharacter>(GetOwner()); return C && C->IsAlive() && !C->bTransit && !C->bSpectator && Item(); }
+bool UPersonaWeapon::CanAct() const { auto C=Cast<APersonaCharacter>(GetOwner()); return C && C->IsAlive() && !C->Vehicle && !C->CasinoTable && !C->CasinoCashier && !C->bTransit && !C->bSpectator && Item(); }
 void UPersonaWeapon::SetAim(bool Value)
 {
     bAiming=Value && CanAct();
@@ -244,6 +245,7 @@ void UPersonaWeapon::ExecuteFire(FVector Aim,int32 Sequence,uint8 SoundVariant)
     const bool AimHeld=bAiming; Cancel(); bAiming=AimHeld;
     CastChecked<UPersonaMovement>(C->GetCharacterMovement())->bWantsAim=AimHeld;
     NextShot=Time(GetWorld())+.3f; P->WeaponState.Chamber=EPersonaChamber::Spent; P->ForceNetUpdate();
+    if(auto H=APersonaHeistDirector::Get(GetWorld()))H->Alarm(C);
     LastFireReason=TEXT("Fired"); ++ShotsFired; LastPelletHits.Reset();
     const FVector Eyes=C->GetPawnViewLocation();
     // Validate the camera-space barrel, including steep aim angles. The third
@@ -294,6 +296,7 @@ void UPersonaWeapon::ExecuteFire(FVector Aim,int32 Sequence,uint8 SoundVariant)
         if(!Hit.bBlockingHit) continue;
         if(auto Victim=Cast<APersonaCharacter>(Hit.GetActor()))
         {
+            if(C->IsGuardAlly(Victim))continue;
             const FString Bone=Hit.BoneName.ToString(); float Multiplier=Bone.Contains(TEXT("head")) ? P->Definition->HeadDamageScale : (Bone.Contains(TEXT("arm")) || Bone.Contains(TEXT("hand")) || Bone.Contains(TEXT("calf")) || Bone.Contains(TEXT("thigh")) || Bone.Contains(TEXT("foot")) ? P->Definition->LimbDamageScale : 1.f);
             float Falloff=FMath::GetMappedRangeValueClamped(FVector2D(P->Definition->FalloffStart,P->Definition->FalloffEnd),FVector2D(1,P->Definition->MinimumDamageScale),FVector::Distance(Eyes,Hit.ImpactPoint));
             const float Amount=P->Definition->PelletDamage*Multiplier*Falloff;

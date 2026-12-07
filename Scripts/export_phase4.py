@@ -1,4 +1,4 @@
-"""Export evaluated hub parts and FX. The user's .blend is never saved.
+﻿"""Export evaluated hub parts and FX. The user's .blend is never saved.
 Blender --background --disable-autoexec blender/persona_01.blend --python Scripts/export_phase4.py
 """
 import bpy, bmesh, json, hashlib, math, re
@@ -6,12 +6,13 @@ from pathlib import Path
 from mathutils import Vector, Matrix, Quaternion
 
 ROOT=Path(__file__).resolve().parents[1]
+raise RuntimeError('Historical Phase 4 scene export is disabled. Use export_progression.py for current locations; the preserved SourceArt/Phase4 kit supplies unchanged Shooting assets.')
 HINGES=json.loads((ROOT/'Scripts/hinges_phase5.json').read_text())
 OUT=ROOT/'SourceArt'/'Phase4'; OUT.mkdir(parents=True,exist_ok=True)
 source=Path(bpy.data.filepath); digest=hashlib.sha256(source.read_bytes()).hexdigest()
 SCALE=180/7.298213005065918
 GUN_SCALE=json.loads((ROOT/'SourceArt/Items/export_manifest.json').read_text())['centimetres_per_source_unit']
-bpy.context.window.scene=bpy.data.scenes['location_experimental_hub']
+bpy.context.window.scene=bpy.data.scenes.get('Archive | Phase 4 authoring') or bpy.data.scenes['location_experimental_hub']
 def enable(layer):
     layer.exclude=False; layer.hide_viewport=False
     for c in layer.children:enable(c)

@@ -1,0 +1,83 @@
+"""Exercise production manual controls, cargo, seat ownership and persistence."""
+import math
+from phase4_checks import *
+checks=[];completed=False
+def check(n,p,t=15):wait(p,t);checks.append(dict(check=n,passed=True));print('PASS',n,flush=True)
+def key(k,held,role=0):send(role,op='key',key=k,held=held);time.sleep(.2)
+def tap(k,role=0):key(k,True,role);key(k,False,role)
+def car():return next(v for v in state()['vehicles'] if v['id']==identity)
+def speed():return math.sqrt(sum(v*v for v in vec(car()['velocity'])))
+def actor(role):return next(c['actor'] for c in state()['characters'] if not c['npc'] and c['id']==state(role)['localPlayer'])
+def seat(role,index):
+ p=vec(car()['position']);place(role,p[0]+30,p[1]+(130 if index%2 else -130),p[2]+95);time.sleep(.3);send(op='vehicle',id=identity,action='seat',actor=actor(role),seat=index)
+ check('Seat '+str(index)+' accepts player '+str(role),lambda:car()['seats'][index]==actor(role))
+def aim(p):
+ e=vec(me()['camera']);d=[p[i]-e[i] for i in range(3)];send(op='look',yaw=math.degrees(math.atan2(d[1],d[0])),pitch=math.degrees(math.atan2(d[2],math.hypot(*d[:2]))));time.sleep(.3)
+try:
+ reconnect_peers(4)
+ check('Four connected participants',lambda:peers_ready(4),35)
+ occupied={s for v in state()['vehicles'] for s in v['seats'] if s!='None'}
+ for i in range(4):
+  if actor(i) not in occupied:place(i,-600-i*100,-1000,95)
+ time.sleep(.3)
+ for i in range(4):send(i,op='vehicle',id='',action='control',move='exit',value=0)
+ check('Car is empty before the driving test',lambda:all(s=='None' for v in state()['vehicles'] for s in v['seats']))
+ for i in range(4):place(i,-600-i*100,-1000,95)
+ identity=next(v['id'] for v in state()['vehicles'] if v['owned'])
+ for i,v in enumerate(state()['vehicles']):
+  if v['id']!=identity:send(op='vehicle',id=v['id'],action='place',x=-2500,y=2000+i*650,z=50,yaw=0)
+ send(op='vehicle',id=identity,action='place',x=-1600,y=0,z=50,yaw=0);time.sleep(.8);seat(0,0)
+ check('Four wheels contact the hub floor',lambda:sum(w['contact'] for w in car()['wheels'])==4)
+ check('Driver contributes eighty kilograms',lambda:abs(car()['mass']-1180)<2)
+ tap('N')
+ if car()['engine']:tap('F')
+ tap('F');check('Starter runs the engine in neutral',lambda:car()['engine'])
+ tap('One');time.sleep(.4);check('A gear requires the clutch',lambda:car()['gear']==0)
+ key('LeftShift',True);tap('One');check('First gear engages with the clutch',lambda:car()['gear']==1)
+ if car()['handbrake']:tap('SpaceBar')
+ key('W',True);check('Uncoupled engine revs',lambda:car()['rpm']>1800)
+ start=vec(car()['position']);key('LeftShift',False)
+ check('Manual first gear drives the Chaos chassis',lambda:vec(car()['position'])[0]>start[0]+130,8)
+ key('W',False);key('S',True);check('Foot brake stops the vehicle',lambda:speed()<45,12);key('S',False)
+ if not car()['handbrake']:tap('SpaceBar')
+ key('LeftShift',True);tap('Five');key('LeftShift',False);check('Loaded fifth gear stalls at rest',lambda:not car()['engine'],5)
+ tap('F');time.sleep(.4);check('In-gear start without clutch is rejected',lambda:not car()['engine'])
+ key('LeftShift',True);tap('R');tap('F');check('Reverse and starter work with clutch',lambda:car()['gear']==-1 and car()['engine'])
+ if car()['handbrake']:tap('SpaceBar')
+ key('W',True);time.sleep(.5);start=vec(car()['position']);key('LeftShift',False)
+ check('Reverse drives backwards',lambda:vec(car()['position'])[0]<start[0]-100,8)
+ key('W',False);key('S',True);check('Reverse braking stops',lambda:speed()<45,12);key('S',False)
+ if not car()['handbrake']:tap('SpaceBar')
+ tap('N')
+ for i in range(1,4):seat(i,i)
+ check('Four occupants contribute to mass',lambda:abs(car()['mass']-1420)<2)
+ send(op='vehicle',id=identity,action='control',move='exit',value=0);check('Driver exits without moving passengers',lambda:car()['seats'][0]=='None' and car()['seats'][1]==actor(1))
+ place(0,-700,-1000,95);time.sleep(.3)
+ send(1,op='vehicle',id=identity,action='control',move='driver',value=0);check('Passenger takes the empty driver seat',lambda:car()['seats'][0]==actor(1) and car()['seats'][1]=='None')
+ tap('F',1)
+ if not car()['engine']:tap('F',1)
+ key('LeftShift',True,1);tap('One',1);key('W',True,1);time.sleep(.5);key('LeftShift',False,1)
+ if car()['handbrake']:tap('SpaceBar',1)
+ check('Remote driver moves before disconnecting',lambda:speed()>150,8)
+ # Reconnect keeps the persistent seat; fresh input sequence must be accepted.
+ driver=actor(1);send(1,op='leave')
+ check('Disconnected driver applies the safety brake',lambda:state(1)['map']=='L_MainMenu' and next(c for c in state()['characters'] if c['actor']==driver)['offline'] and car()['handbrake'] and speed()<30)
+ send(1,op='connect',address='127.0.0.1:'+os.environ.get('PERSONA_TEST_PORT','7788'))
+ check('Driver reconnects into the same car',lambda:peers_ready(4) and car()['seats'][0]==actor(1),35)
+ key('W',True,1);check('New controller input is accepted after reconnect',lambda:car()['throttle']>.9);key('W',False,1)
+ for i in range(1,4):send(i,op='vehicle',id=identity,action='control',move='exit',value=0)
+ check('All passengers can exit',lambda:all(x=='None' for x in car()['seats']))
+ # Open the physical rear hatch and use the existing inventory transfer RPC.
+ send(op='admin_give',item='/Game/Persona/Progression/DA_Banknote.DA_Banknote',quantity=100);time.sleep(.4)
+ p=vec(car()['position']);place(0,p[0]-300,p[1],p[2]+95);time.sleep(.4);aim([p[0]-195,p[1],p[2]+70]);send(op='interact')
+ check('Physical trunk opens inventory',lambda:me()['lootTarget']==car()['actor'])
+ slot=next((i,s) for i,s in enumerate(me()['slots']) if s['definition']=='DA_Banknote');item=next(p['itemId'] for p in state()['props'] if p['actor']==slot[1]['actor'])
+ send(op='loot',actor=car()['actor'],index=slot[0],deposit=True,expectedId=item);check('Cargo receives one stack',lambda:sum(x['quantity'] for x in car()['cargo'])==100)
+ send(op='loot',actor=car()['actor'],index=slot[0],deposit=True,expectedId=item);time.sleep(.4);check('Repeated deposit cannot duplicate cargo',lambda:sum(x['quantity'] for x in car()['cargo'])==100)
+ send(op='close_loot');slot=state()['sector'];old=state()['localPlayer'];send(op='save');time.sleep(.3);send(op='load_sector',slot=slot)
+ check('Car identity and cargo survive reload once',lambda:state()['localPlayer']!=old and bool(me()) and len([v for v in state()['vehicles'] if v['id']==identity])==1 and sum(x['quantity'] for x in car()['cargo'])==100,35)
+ completed=True
+finally:
+ for i in range(4):
+  for k in ['W','S','LeftShift']:send(i,op='key',key=k,held=False)
+ report('heist-vehicle',checks,completed=completed,fixtures='Car and participant positions, seat requests and 100 diagnostic banknotes; keyboard, physics, inventory and saves use production paths')

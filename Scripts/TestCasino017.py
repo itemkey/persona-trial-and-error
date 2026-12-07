@@ -1,0 +1,58 @@
+"""Blinds, chip hovers, server timer, persistent inspection, animated dice."""
+import argparse,re
+from session017_checks import *
+p=argparse.ArgumentParser();p.add_argument('--players',type=int,default=1);N=p.parse_args().players;checks=[]
+def check(n,test,t=20):wait(test,t);checks.append(dict(check=n,passed=True));print('PASS',n,flush=True)
+def ui(r=0):return state(r)['tableUI']
+try:
+    check('All peers ready',lambda:peers_ready(N),70);cursor_synthesis(N,False);enter(N);reset()
+    for r in range(N):clear(r);give(400,r);sit(r,seat=r)
+    click('choose');click('select_mode',value=0)
+    for r in range(N):click('start',r)
+    check('Both blind actions identify their actual amounts',lambda:sum('блайнд' in s['lastAction'] for s in tab()['seats'])==2,35)
+    active=next(r for r in range(N) if view(r)['turn']);check('Call is the difference from the current bet',lambda:view(active)['call']==min(view(active)['stack'],view(active)['currentBet']-view(active)['contributed']))
+    check('Own turn has a visible clock',lambda:re.search(r'\d+:\d\d',ui(active)['status']) is not None)
+    before=ui(active)['status'];time.sleep(2.2);check('Turn clock decreases without another game action',lambda:ui(active)['status']!=before)
+    opponent=next(s for s in tab()['seats'] if s['seat']!=me(active)['casinoSeat'] and s['contribution']>0)
+    hover_piece('Wager',active,seat=opponent['seat']);check('Hover shows the opponents wager, not bankroll',lambda:str(opponent['contribution']) in ui(active)['feedback'] and 'Ставка' in ui(active)['feedback']);screenshot('blind-and-wager-%dp'%N,active)
+    drive_hand(list(range(N)),stop=lambda:any(c['owner']=='BOARD' for c in state()['cardFaces']))
+    for r in range(N):
+        touch(owncard(r),r);click('inspect',r);check('Own and public cards together peer '+str(r),lambda r=r:ui(r)['inspect'] and ui(r)['publicInspect'])
+        mouse(dict(x=960,y=400),'move',r=r);send(r,op='key',key='LeftShift',held=True,ui=True)
+        mouse(dict(x=990,y=420),'move',r=r);check('Public cards remain visible during Shift peer '+str(r),lambda r=r:ui(r)['look'] and all(m['visible'] for m in ui(r)['preview']))
+        screenshot('shift-public-%dp-peer%d'%(N,r),r);mouse(dict(x=960,y=400),'move',r=r);send(r,op='key',key='LeftShift',held=False,ui=True);key('Escape',r);key('Escape',r)
+    if tab()['phase']!=4:
+        hover_piece('Pot');check('Hover displays the total bank',lambda:ui()['feedback']=='Банк · '+str(view()['pot']));screenshot('bank-hover-%dp'%N)
+    drive_hand(list(range(N)));click('again');check('Preparing the next hand removes all old action labels',lambda:tab()['phase']==0 and all(not s['lastAction'] for s in tab()['seats']) and all(c['owner']!='BOARD' for c in state()['cardFaces']))
+    screenshot('fresh-hand-%dp'%N);leave_all(N,0)
+    reset()
+    for r in range(N):give(200,r);sit(r,seat=r)
+    click('choose');click('select_mode',value=1)
+    for r in range(N):click('start',r)
+    drive_hand(list(range(N)));check('Draw poker still settles through its own actions',lambda:all(any(x in view(r)['status'] for x in ['Победа','Проигрыш','Ничья']) for r in range(N)));leave_all(N,0)
+    reset()
+    for r in range(N):give(100,r);sit(r,index=4,seat=r)
+    for r in range(N):click('start',r)
+    check('Blackjack turn starts',lambda:tab(4)['phase']==2,35)
+    for r in range(N):click('inspect',r);touch(owncard(r),r);check('Blackjack retains dealer privacy peer '+str(r),lambda r=r:sum(x['mesh']=='SM_Card_Back' for x in ui(r)['preview'])==1)
+    drive_hand(list(range(N)),4);leave_all(N,4);reset()
+    for r in range(N):give(100,r);sit(r,index=1,seat=r)
+    for r in range(N):click('start',r)
+    check('Dice turn starts',lambda:tab(1)['phase']==2,30)
+    for _ in range(N):
+        wait(lambda:any(view(r)['turn'] and view(r)['stage']=='Actions' for r in range(N)),30);r=next(r for r in range(N) if view(r)['turn'] and view(r)['stage']=='Actions');click('roll',r)
+        check('Dice open automatically during the throw peer '+str(r),lambda r=r:ui(r)['publicInspect'] and len(ui(r)['preview'])>=2,5)
+        check('Dice have no separate inspect button peer '+str(r),lambda r=r:'inspect' not in [b['action'] for b in buttons(r)])
+        first=[m['rotation'] for m in ui(r)['preview']];time.sleep(.55);check('Enlarged dice visibly rotate before settling peer '+str(r),lambda r=r:first!=[m['rotation'] for m in ui(r)['preview']])
+        send(r,op='key',key='LeftShift',held=True,ui=True);check('Dice remain visible while holding Shift peer '+str(r),lambda r=r:ui(r)['look'] and all(m['visible'] for m in ui(r)['preview']));screenshot('dice-rolling-%dp-peer%d'%(N,r),r);send(r,op='key',key='LeftShift',held=False,ui=True)
+    check('The dealer has an extended visible roll',lambda:tab(1)['phase']==3 and tab(1)['remaining']>2,15)
+    check('Dice settle with both readable pairs',lambda:tab(1)['phase']==4 and all(len(ui(r)['preview'])==4 for r in range(N)),15);screenshot('dice-result-%dp'%N)
+    leave_all(N,1);reset()
+    for r in range(N):give(100,r);sit(r,index=2,seat=r);click('bet',r)
+    for r in range(N):click('start',r)
+    check('Roulette starts its wheel',lambda:tab(2)['phase']==3,30)
+    title=xy(ui()['title']);time.sleep(1);check('Roulette caption stays anchored while the wheel turns',lambda:math.dist(title,xy(ui()['title']))<1)
+    screenshot('roulette-caption-%dp'%N);check('Roulette settles inline',lambda:tab(2)['phase']==4,20);leave_all(N,2)
+    send(op='save');check('Updated table state saves',lambda:not state()['saveError'])
+finally:
+    cursor_synthesis(N,True);report('casino017-%dp'%N,checks,fixtures=['Admin chips, table reset, scenario and approach fixtures. Real pointer/buttons/Shift used for all actions. OS cursor synthesis disabled only for offscreen hover sampling and restored.'])

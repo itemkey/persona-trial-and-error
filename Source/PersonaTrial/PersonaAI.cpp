@@ -1,4 +1,6 @@
-#include "PersonaAI.h"
+﻿#include "PersonaAI.h"
+#include "PersonaWeapon.h"
+#include "PersonaInteraction.h"
 #include "PersonaCharacter.h"
 #include "PersonaAttributes.h"
 #include "PersonaSave.h"
@@ -50,11 +52,18 @@ void APersonaAIController::Tick(float Delta)
     Super::Tick(Delta);
     auto Self=Cast<APersonaCharacter>(GetPawn()); auto Victim=Cast<APersonaCharacter>(Target);
     if(!Self || !Self->IsAlive() || !BrainComponent || !BrainComponent->IsRunning() || Self->Traversal.Active) return;
+    if(Self->ActorHasTag(TEXT("HeistPassive")) || Self->ActorHasTag(TEXT("HeistEmployee"))){StopMovement();return;}
     const float Now=GetWorld()->GetTimeSeconds();
     if(Now<StaggerUntil || !Victim || !Victim->IsAlive() || !bTargetVisible) return;
     const auto Profile=Self->CombatSettings(); const FVector To=Victim->GetActorLocation()-Self->GetActorLocation();
     const float Distance=To.Size2D();
     if(Now>=BurstUntil && Self->NPCMoveSpeed>Profile->CombatSpeed) Self->NPCMoveSpeed=Profile->CombatSpeed;
+    if(Self->Tags.Contains(TEXT("ConstructionGuard")) && Self->Interaction->Held) {
+        auto Gun=Self->Interaction->Held;SetFocus(Victim);
+        if(Distance<1800 && FMath::Abs(To.Z)<220) { StopMovement();SetControlRotation((Victim->GetActorLocation()+FVector(0,0,45)-Self->GetPawnViewLocation()).Rotation());
+            if(Now>=NextAttack && ClearFiringLane(Victim) && Self->Weapon->Action==EPersonaWeaponAction::Idle) { if(Gun->WeaponState.Chamber==EPersonaChamber::Live) { Self->Weapon->Fire();NextAttack=Now+1.8f; } else if(Gun->WeaponState.Tube>0)Self->Weapon->Pump();else Self->Weapon->Load(true); }
+        } return;
+    }
     if(Self->AttackState.Playing)
     {
         const float Age=Self->ServerTime()-Self->AttackState.Start;
@@ -98,6 +107,7 @@ void APersonaAIController::NotifyDamage(AActor* Source)
 void APersonaAIController::Perceived(AActor* Actor,FAIStimulus Stimulus)
 {
     auto Player=Cast<APersonaCharacter>(Actor); if(!Player || Player->bNPC || !Player->IsAlive()) return;
+    if(auto Self=Cast<APersonaCharacter>(GetPawn());Self && !Self->InGuardTerritory(Player->GetActorLocation()))return;
     const bool Sight=Stimulus.Type==UAISense::GetSenseID<UAISense_Sight>();
     if(Stimulus.WasSuccessfullySensed())
     {
@@ -137,7 +147,7 @@ bool APersonaAIController::SelectGoal(const FVector& Threat,EPersonaTactic Choic
         FVector Proposed=Choice==EPersonaTactic::Retreat
             ? At+Away.RotateAngleAxis(Random.FRandRange(-65,65),FVector::UpVector)*Random.FRandRange(450,1000)
             : Threat+Away.RotateAngleAxis(Angle,FVector::UpVector)*Random.FRandRange(350,1000);
-        FNavLocation Projected; if(!Nav->ProjectPointToNavigation(Proposed,Projected,FVector(200,200,350))) continue;
+        FNavLocation Projected; if(!Nav->ProjectPointToNavigation(Proposed,Projected,FVector(200,200,350)) || !Self->InGuardTerritory(Projected.Location)) continue;
         FHitResult Cover; FCollisionQueryParams Q(SCENE_QUERY_STAT(TacticalCover),false,Self); if(Target) Q.AddIgnoredActor(Target);
         const bool Hidden=GetWorld()->LineTraceSingleByChannel(Cover,Threat+FVector(0,0,50),Projected.Location+FVector(0,0,100),ECC_Visibility,Q);
         float Score=Random.FRandRange(0,100)-FVector::Distance(At,Projected.Location)*.12f;
@@ -158,6 +168,7 @@ bool APersonaAIController::SelectGoal(const FVector& Threat,EPersonaTactic Choic
 }
 void APersonaAIController::MoveTactically(EPersonaTactic Choice,const FVector& Goal,float Duration)
 {
+    if(auto Guard=Cast<APersonaCharacter>(GetPawn());Guard && !Guard->InGuardTerritory(Goal)){StopMovement();return;}
     auto Self=CastChecked<APersonaCharacter>(GetPawn()); const auto Profile=Self->CombatSettings();
     const bool SameGoal=FVector::DistSquared(TacticalGoal,Goal)<FMath::Square(50.f);
     PreviousGoal=TacticalGoal; TacticalGoal=Goal; Tactic=Choice; CommitUntil=GetWorld()->GetTimeSeconds()+Duration;
@@ -185,13 +196,24 @@ void APersonaAIController::Think()
 {
     auto Self=Cast<APersonaCharacter>(GetPawn());
     if(!Self || !Self->IsAlive()) { StopMovement(); ClearFocus(EAIFocusPriority::Gameplay); return; }
+    if(Self->ActorHasTag(TEXT("HeistPassive")) || Self->ActorHasTag(TEXT("HeistEmployee"))){StopMovement();Target=nullptr;ClearFocus(EAIFocusPriority::Gameplay);return;}
     const float Now=GetWorld()->GetTimeSeconds(); const auto Profile=Self->CombatSettings();
+    if(Self->bGuardTerritory && !Self->InGuardTerritory(Self->GetActorLocation())){Target=nullptr;bTargetVisible=false;ClearFocus(EAIFocusPriority::Gameplay);MoveTactically(EPersonaTactic::Patrol,Self->GuardCenter,1.f);return;}
     if(Self->Traversal.Active) { ClearFocus(EAIFocusPriority::Gameplay); return; }
     if(Now<StaggerUntil) return;
     auto Victim=Cast<APersonaCharacter>(Target);
-    if(Victim && (!Victim->IsAlive() || Victim->bTransit))
+    if(Victim && (!Victim->IsAlive() || Victim->bTransit || !Self->InGuardTerritory(Victim->GetActorLocation())))
     { Target=nullptr; Victim=nullptr; bTargetVisible=false; }
     if(Victim) bTargetVisible=FVector::DistSquared(Self->GetActorLocation(),Victim->GetActorLocation())<FMath::Square(4000.f) && LineOfSightTo(Victim);
+    if(Self->bGuardTerritory)
+    {
+        // Each guard keeps its post. Sight can engage a target across the floor,
+        // but does not turn every post into a chase to the elevator.
+        if(bTargetVisible && Victim){StopMovement();SetFocus(Victim);RequestStance(FVector::DistSquared(Self->GetActorLocation(),Victim->GetActorLocation())>FMath::Square(700.f));return;}
+        Target=nullptr;bInvestigating=false;ClearFocus(EAIFocusPriority::Gameplay);RequestStance(false);
+        if(Now>=CommitUntil)if(auto Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld())){FNavLocation P;if(Nav->GetRandomReachablePointInRadius(PatrolOrigin,280,P) && Self->InGuardTerritory(P.Location))MoveTactically(EPersonaTactic::Patrol,P.Location,2.f);}
+        return;
+    }
     if(!bTargetVisible && GetPathFollowingComponent()->GetMoveGoal()) MoveTactically(EPersonaTactic::Search,InvestigateLocation,.3f);
     // Repath only stalled movement, never a reserved smart-link transition.
     if(GetPathFollowingComponent()->GetCurrentCustomLinkOb()) { ProgressAt=Now; ProgressPosition=Self->GetActorLocation(); return; }
@@ -309,4 +331,13 @@ EBTNodeResult::Type UPersonaThinkTask::ExecuteTask(UBehaviorTreeComponent& Owner
 void UPersonaThinkTask::TickTask(UBehaviorTreeComponent& Owner,uint8* Memory,float Delta)
 {
     Elapsed+=Delta; if(Elapsed>=.2f) { Elapsed=0; if(auto AI=Cast<APersonaAIController>(Owner.GetAIOwner())) AI->Think(); }
+}
+
+bool APersonaAIController::ClearFiringLane(const APersonaCharacter* Victim) const
+{
+    const auto Self=Cast<APersonaCharacter>(GetPawn());if(!Self || !Victim)return false;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(GuardFiringLane),false,Self);
+    for(auto Item:Self->Interaction->Slots)if(Item)Q.AddIgnoredActor(Item);
+    FHitResult Hit;GetWorld()->SweepSingleByChannel(Hit,Self->GetPawnViewLocation(),Victim->GetPawnViewLocation(),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(35),Q);
+    auto Body=Cast<APersonaCharacter>(Hit.GetActor());return !Body || !Self->IsGuardAlly(Body);
 }

@@ -21,7 +21,7 @@
 
 namespace
 {
-constexpr float Travel=8,StartZ=1200,Top=2000,Bottom=-300;
+constexpr float Travel=8,StartZ=1200,BattleLiftTop=2000,BattleLiftBottom=-300;
 FVector LiftAt(int32 Team,float Z) { return FVector(Team==0 ? -3100 : 3100,0,Z); }
 const FVector Normals[]={FVector(1,0,0),FVector(-1,0,0),FVector(0,1,0),FVector(0,-1,0),FVector(0,0,1),FVector(0,0,-1)};
 }
@@ -153,11 +153,11 @@ void APersonaBattleArena::Tick(float Delta)
     auto PC=GetWorld()->GetFirstPlayerController();const auto View=PC && PC->GetViewTarget() ? PC->GetViewTarget()->GetActorLocation() : FVector::ZeroVector;
     for(int32 I=0;I<6;++I)
     {
-        const float Extent=I<4 ? HalfExtent : (Top-Bottom)*.5f;
-        Faces[I]->SetRelativeLocation(I<4 ? Normals[I]*Extent+FVector(0,0,(Top+Bottom)*.5f) : FVector(0,0,I==4 ? Top : Bottom));
-        Faces[I]->SetRelativeScale3D(I<4 ? FVector(HalfExtent*2/100,(Top-Bottom)/100,1) : FVector(HalfExtent*2/100,HalfExtent*2/100,1));
+        const float Extent=I<4 ? HalfExtent : (BattleLiftTop-BattleLiftBottom)*.5f;
+        Faces[I]->SetRelativeLocation(I<4 ? Normals[I]*Extent+FVector(0,0,(BattleLiftTop+BattleLiftBottom)*.5f) : FVector(0,0,I==4 ? BattleLiftTop : BattleLiftBottom));
+        Faces[I]->SetRelativeScale3D(I<4 ? FVector(HalfExtent*2/100,(BattleLiftTop-BattleLiftBottom)/100,1) : FVector(HalfExtent*2/100,HalfExtent*2/100,1));
         Faces[I]->SetVisibility(Phase==EPersonaBattlePhase::Fighting || Phase==EPersonaBattlePhase::Descending);
-        const float Gap=I<4 ? HalfExtent-FMath::Abs(I<2 ? View.X : View.Y) : I==4 ? Top-View.Z : View.Z-Bottom;
+        const float Gap=I<4 ? HalfExtent-FMath::Abs(I<2 ? View.X : View.Y) : I==4 ? BattleLiftTop-View.Z : View.Z-BattleLiftBottom;
         if(Tints.IsValidIndex(I) && Tints[I]) { Tints[I]->SetScalarParameterValue(TEXT("Veil"),.08f+.5f*FMath::Clamp(1-Gap/450,0.f,1.f));Tints[I]->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.2f,.32f,.35f)); }
     }
     if(!HasAuthority()) return;
@@ -187,7 +187,7 @@ void APersonaBattleArena::Tick(float Delta)
         if(It->bOffline) { if(!DisconnectedAt.Contains(It->PersistentId)) DisconnectedAt.Add(It->PersistentId,Now); }
         else DisconnectedAt.Remove(It->PersistentId);
         const auto P=It->GetActorLocation();const float R=It->GetCapsuleComponent()->GetScaledCapsuleRadius(),H=It->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-        if(FMath::Abs(P.X)+R>=HalfExtent || FMath::Abs(P.Y)+R>=HalfExtent || P.Z-H<=Bottom || P.Z+H>=Top || (DisconnectedAt.Contains(It->PersistentId) && Now-DisconnectedAt[It->PersistentId]>=90))
+        if(FMath::Abs(P.X)+R>=HalfExtent || FMath::Abs(P.Y)+R>=HalfExtent || P.Z-H<=BattleLiftBottom || P.Z+H>=BattleLiftTop || (DisconnectedAt.Contains(It->PersistentId) && Now-DisconnectedAt[It->PersistentId]>=90))
             UGameplayStatics::ApplyDamage(*It,It->GetVitals()->GetMaxHealth()+1,nullptr,this,UDamageType::StaticClass());
     }
     if(!bResolutionPending) { bResolutionPending=true;GetWorld()->GetTimerManager().SetTimerForNextTick(this,&ThisClass::ResolveOutcome); }

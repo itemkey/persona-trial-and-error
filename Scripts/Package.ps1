@@ -1,7 +1,7 @@
-param([string]$PersonaEngineRoot)
+﻿param([string]$PersonaEngineRoot,[ValidateRange(1,16)][int]$MaxParallelActions=2)
 . "$PSScriptRoot\Common.ps1"
 $running = @(Get-CimInstance Win32_Process -Filter "name='UnrealEditor.exe' OR name='UnrealEditor-Cmd.exe' OR name='PersonaTrial.exe' OR name='LiveCodingConsole.exe'" | Where-Object {
-    $_.CommandLine -and ($_.CommandLine.Contains($PersonaProjectRoot) -or ($_.Name -eq 'LiveCodingConsole.exe' -and $_.CommandLine.Contains('PersonaTrial')))
+    $_.CommandLine -and (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue) -and ($_.CommandLine.Contains($PersonaProjectRoot) -or ($_.Name -eq 'LiveCodingConsole.exe' -and $_.CommandLine.Contains('PersonaTrial')))
 })
 if ($running.Count) { throw 'Close PERSONA and its Unreal Editor/Live Coding console before packaging, then run Package.ps1 again. Your game is saved on normal exit.' }
 Assert-PersonaContent
@@ -12,7 +12,7 @@ $receipt = Join-Path $PersonaProjectRoot 'Artifacts\Windows\persona-build.json'
 if (Test-Path -LiteralPath $receipt) { Remove-Item -LiteralPath $receipt }
 Push-Location -LiteralPath $PersonaProjectRoot
 try {
-    & (Join-Path $PersonaEngineRoot 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$PersonaProjectFile" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -prereqs -archive "-archivedirectory=$PersonaProjectRoot\Artifacts\Windows" '-UbtArgs=-MaxParallelActions=4' -utf8output
+    & (Join-Path $PersonaEngineRoot 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$PersonaProjectFile" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -prereqs -archive "-archivedirectory=$PersonaProjectRoot\Artifacts\Windows" "-UbtArgs=-MaxParallelActions=$MaxParallelActions -NoUBA" -utf8output
 } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw "Packaging failed ($LASTEXITCODE)." }
 $archive=Join-Path $PersonaProjectRoot 'Artifacts\Windows'

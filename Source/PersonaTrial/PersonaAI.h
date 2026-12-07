@@ -51,6 +51,7 @@ private:
     bool SelectGoal(const FVector& Threat, EPersonaTactic Choice, FVector& Goal);
     void MoveTactically(EPersonaTactic Choice, const FVector& Goal, float Duration);
     bool AttackSlotAvailable(APersonaCharacter* Victim) const;
+    bool ClearFiringLane(const APersonaCharacter* Victim) const;
 };
 UCLASS()
 class PERSONATRIAL_API UPersonaThinkTask : public UBTTaskNode

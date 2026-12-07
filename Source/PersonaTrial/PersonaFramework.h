@@ -24,6 +24,18 @@ class PERSONATRIAL_API UPersonaTrialDefinition : public UPrimaryDataAsset
     GENERATED_BODY()
 public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FName TrialId=TEXT("Shooting");
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FName Scenario;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 DifficultyRank=-1;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FText Preparation;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FName> PreparationTopics;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float AlarmDelay=10;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float ScoutCallDelay=60;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float PoliceDelay=300;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float HackLimit=60;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float TrainArrival=180;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bAvailable=true;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector Arrival=FVector(0,0,-12600);
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<class UPersonaItemDefinition> Reward;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FText LootDescription=FText::FromString(TEXT("Добыча: дробовик и патроны. Дополнительные патроны можно найти в телах противников."));
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FPersonaTrialFind> Finds;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FPersonaTrialFind> Requirements;
@@ -109,6 +121,7 @@ class PERSONATRIAL_API UPersonaGameInstance : public UGameInstance
 public:
     virtual void Init() override;
     virtual void Shutdown() override;
+    void EnsurePhysicalInput();
     UPROPERTY(BlueprintReadOnly) FString Status = TEXT("Ожидается назначение. Выберите сектор для продолжения процедуры.");
 private:
     FDelegateHandle FailureHandle;
@@ -132,6 +145,11 @@ public:
     void HandleTab();
     void CloseOverlays();
     UFUNCTION(Server, Reliable) void ServerGiveItem(const FString& ItemPath,int32 Quantity);
+    UFUNCTION(Server, Reliable) void ServerAdminAction(const FString& Action,const FString& Argument,int32 Value,int32 PlayerId);
+    FString AdminResult;
+    bool bAdminLaunchPending=false;
+    float AdminLaunchDeadline=0;
+    void TickAdmin(float Delta);
     UFUNCTION(Server, Reliable) void ServerSetReady(bool Ready);
     UFUNCTION(Server, Reliable) void ServerSetMode(EPersonaMode Mode);
     UFUNCTION(Server, Reliable) void ServerTravel(bool ToTrial);
@@ -147,6 +165,7 @@ public:
     UFUNCTION(Client,Reliable) void ClientBattleReceipt(const FString& Match,const FString& Hash,bool Committed);
     UFUNCTION(Client,Reliable) void ClientBattleReturn(bool Aborted);
     UFUNCTION(Server, Reliable) void ServerArenaReady(bool Ready);
+    UFUNCTION(Server, Reliable) void ServerAbortHeist();
     bool bArenaReady=false;
     UFUNCTION(Client, Reliable) void ClientTrialTerminal();
     bool bTerminalOpen=false;
@@ -164,12 +183,15 @@ public:
     bool IsHost() const;
     void CycleSpectator();
     bool IsPanelInViewport() const;
+    void VehicleCursor(bool Open);
+    bool bClutchAssist=false;
     UPROPERTY(EditDefaultsOnly, Category="UI") TSubclassOf<UPersonaPanel> PanelClass;
 private:
     void EnsureLocalPanel();
     UPROPERTY() TObjectPtr<UPersonaPanel> Panel;
     UPROPERTY() TObjectPtr<class UPersonaMenu> PauseMenu;
     bool bPanelOpen = false;
+    float CasinoViewRetry=0;
     bool bBattleArenaReadySent=false;
     TSet<FString> MutedIds;
     TWeakObjectPtr<class APersonaCharacter> Spectated;

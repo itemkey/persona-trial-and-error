@@ -5,7 +5,7 @@ public class PersonaTrial : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] {
-            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "UMG", "Slate", "SlateCore",
+            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "UMG", "Slate", "SlateCore", "ChaosVehicles", "PhysicsCore",
             "ProceduralMeshComponent", "AIModule", "NavigationSystem", "GameplayTasks", "GameplayAbilities", "GameplayTags",
             "OnlineSubsystem", "OnlineSubsystemUtils", "CoreOnline", "NetCore", "AnimGraphRuntime", "AnimationCore", "Json", "RHI", "RenderCore", "AudioMixer"
         });

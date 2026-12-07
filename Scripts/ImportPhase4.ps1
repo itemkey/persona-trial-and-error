@@ -5,7 +5,7 @@ param(
 )
 . "$PSScriptRoot\Common.ps1"
 $editor=Join-Path $PersonaEngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
-$source=Join-Path $PersonaProjectRoot 'blender\persona_01.blend'
+$source=$PersonaBlenderProject
 foreach($process in (Get-CimInstance Win32_Process -Filter "name='UnrealEditor.exe' OR name='UnrealEditor-Cmd.exe' OR name='PersonaTrial.exe'")) {
     if($process.CommandLine -and $process.CommandLine.Contains($PersonaProjectRoot)) {
         throw 'Close the running PERSONA editor/game before importing or baking its maps.'
@@ -26,3 +26,6 @@ if($LASTEXITCODE -ne 0 -or -not(Select-String -LiteralPath "$logs\import.log" -S
 & $editor $PersonaProjectFile -run=ResavePackages -buildlighting "-quality=$LightingQuality" -mapsonly -projectonly -allowcommandletrendering -map=/Game/Persona/Maps/L_Hub -unattended -nop4 -nosplash -RenderOffscreen -CustomConfig=Local -nosteam "-abslog=$logs\lighting.log"
 if($LASTEXITCODE -ne 0){throw "Lighting build failed. See $logs\lighting.log"}
 Write-Output "PERSONA import complete. Logs and previous map copies: $logs"
+
+# Current locations supersede the archival Phase 4 hub.
+& "$PSScriptRoot\ImportProgression.ps1" -PersonaEngineRoot $PersonaEngineRoot -Blender $Blender

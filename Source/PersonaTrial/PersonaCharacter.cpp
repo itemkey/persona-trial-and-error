@@ -1,4 +1,7 @@
-#include "PersonaCharacter.h"
+﻿#include "PersonaCharacter.h"
+#include "PersonaCasinoTables.h"
+#include "PersonaHeists.h"
+#include "PersonaProgression.h"
 #include "PersonaBattle.h"
 #include "PersonaBattleArena.h"
 #include "PhysicsEngine/PhysicsAsset.h"
@@ -192,9 +195,13 @@ void APersonaCharacter::RegisterVoice()
 void APersonaCharacter::Tick(float Delta)
 {
     Super::Tick(Delta);
+    if(bAdminFly && !StationaryInteraction() && IsLocallyControlled() && IsAlive())
+        if(auto PC=Cast<APersonaPlayerController>(Controller);PC && !PC->IsPanelOpen() && !PC->IsPauseOpen())
+            AddMovementInput(FVector::UpVector,(PC->IsInputKeyDown(EKeys::SpaceBar)?1.f:0.f)-(PC->IsInputKeyDown(EKeys::LeftControl)?1.f:0.f));
+    if(Vehicle)TickVehicle(Delta);
     UpdateView(Delta);
     if(HasAuthority()) UpdateMelee(Delta);
-    FirstPersonArms->SetVisibility(!bNPC && IsAlive() && (Interaction->Held || Interaction->bCarryingFlag || bShowActionHands));
+    FirstPersonArms->SetVisibility(!Vehicle && !CasinoTable && !bNPC && IsAlive() && ((Interaction->Held && !Interaction->Held->bStowed) || Interaction->bCarryingFlag || bShowActionHands));
     if(Interaction->bCharging && (Interaction->ChargedItem!=Interaction->Held || !IsAlive())) Interaction->CancelActions();
     if(Interaction->LootTarget && !Interaction->CanReachLoot(Interaction->LootTarget)) Interaction->CloseLoot();
     if(bDead) TickCorpse(Delta);
@@ -217,8 +224,9 @@ void APersonaCharacter::Tick(float Delta)
     }
     if (HasAuthority())
     {
+        if(bAdminFreezeVitals && IsAlive()) { Water=100; SetVitals(GetVitals()->GetHealth(),100,100); }
         FootstepTime += Delta; VitalsTime += Delta;
-        if(!bNPC && !bOffline && !bTransit && IsAlive())
+        if(!bNPC && !bOffline && !bTransit && IsAlive() && !bAdminFreezeVitals)
         {
             ThirstStep+=Delta;
             if(ThirstStep>=1.f)
@@ -248,6 +256,7 @@ void APersonaCharacter::Tick(float Delta)
 }
 float APersonaCharacter::TakeDamage(float Damage, const FDamageEvent& Event, AController* EventInstigator, AActor* Causer)
 {
+    if(bAdminGod) return 0;
     if(auto A=APersonaBattleArena::Get(GetWorld()); A && !A->AllowsDamage()) return 0;
     if(bTransit && GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->ClosingCabin()) return 0;
     if (!HasAuthority() || !IsAlive() || !FMath::IsFinite(Damage) || Damage <= 0) return 0;
@@ -257,6 +266,7 @@ float APersonaCharacter::TakeDamage(float Damage, const FDamageEvent& Event, ACo
         if (bOffline && !GM->bFriendlyFire && EventInstigator)
             if (auto Attacker = EventInstigator->GetPlayerState<APersonaPlayerState>(); Attacker && Attacker->Team == SavedTeam) return 0;
     }
+    if(auto H=APersonaHeistDirector::Get(GetWorld());H && EventInstigator)H->Alarm(Cast<APersonaCharacter>(EventInstigator->GetPawn()));
     auto ASC = GetAbilitySystemComponent();
     FGameplayEffectContextHandle Context = ASC->MakeEffectContext(); Context.AddInstigator(Causer, Causer);
     FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UPersonaDamageEffect::StaticClass(), 1, Context);
@@ -282,9 +292,11 @@ float APersonaCharacter::TakeDamage(float Damage, const FDamageEvent& Event, ACo
         }
         const FVector Local=GetActorRotation().UnrotateVector(Direction);
         DeathState.Variant=FMath::Abs(Local.X)>FMath::Abs(Local.Y) ? (Local.X>0 ? 0 : 1) : (Local.Y>0 ? 2 : 3);
+        if(Vehicle)Vehicle->Exit(this,true);
+        if(CasinoTable)CasinoTable->Leave(this,true);
         bDead=true;
         for(auto P:Interaction->Slots) if(P) { Loot->Items.Add(UPersonaLoot::Capture(P)); P->Destroy(); }
-        Interaction->Slots.Init(nullptr,3); Interaction->Held=nullptr;
+        Interaction->Slots.Init(nullptr,PersonaInventory::SlotCount); Interaction->Held=nullptr;
         if(bNPC)
         {
             if(auto Catalog=UPersonaItemCatalog::Get()) for(const auto& Ref:Catalog->Items)
@@ -305,9 +317,10 @@ void APersonaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps); DOREPLIFETIME(APersonaCharacter, bSprinting);
     DOREPLIFETIME(APersonaCharacter, bOffline); DOREPLIFETIME(APersonaCharacter, PersistentId);
+    DOREPLIFETIME(APersonaCharacter,CasinoCashier);DOREPLIFETIME_CONDITION(APersonaCharacter,CasinoPeeking,COND_SkipOwner);DOREPLIFETIME(APersonaCharacter,Vehicle);DOREPLIFETIME(APersonaCharacter,VehicleSeat);DOREPLIFETIME(APersonaCharacter,CasinoTable);DOREPLIFETIME(APersonaCharacter,CasinoSeat);DOREPLIFETIME_CONDITION(APersonaCharacter,CasinoGripPiece,COND_SkipOwner);DOREPLIFETIME_CONDITION(APersonaCharacter,CasinoGripTarget,COND_SkipOwner);DOREPLIFETIME_CONDITION(APersonaCharacter,CasinoGripAmount,COND_SkipOwner);
     DOREPLIFETIME(APersonaCharacter, SavedTeam); DOREPLIFETIME(APersonaCharacter, CarryDistance);
     DOREPLIFETIME(APersonaCharacter, OfflineView);
-    DOREPLIFETIME(APersonaCharacter,Water); DOREPLIFETIME(APersonaCharacter,bDryCollapse); DOREPLIFETIME(APersonaCharacter,bDead); DOREPLIFETIME(APersonaCharacter,bSpectator); DOREPLIFETIME(APersonaCharacter,bTransit);
+    DOREPLIFETIME(APersonaCharacter,bAdminFly); DOREPLIFETIME(APersonaCharacter,Water); DOREPLIFETIME(APersonaCharacter,bDryCollapse); DOREPLIFETIME(APersonaCharacter,bDead); DOREPLIFETIME(APersonaCharacter,bSpectator); DOREPLIFETIME(APersonaCharacter,bTransit);
     DOREPLIFETIME(APersonaCharacter,DamageScale); DOREPLIFETIME_CONDITION(APersonaCharacter,CorpsePose,COND_InitialOnly); DOREPLIFETIME(APersonaCharacter,DeathState); DOREPLIFETIME(APersonaCharacter,CorpseFrame); DOREPLIFETIME_CONDITION(APersonaCharacter,CorpseMeshTransform,COND_InitialOnly);
     DOREPLIFETIME(APersonaCharacter,AttackState); DOREPLIFETIME(APersonaCharacter,Reaction);
     DOREPLIFETIME(APersonaCharacter,LegImpairedUntil); DOREPLIFETIME(APersonaCharacter,NPCMoveSpeed); DOREPLIFETIME(APersonaCharacter,Traversal);
@@ -341,6 +354,7 @@ void APersonaCharacter::SetVitals(float Health, float Stamina, float Hunger)
 void APersonaCharacter::BecomeOffline()
 {
     if (!HasAuthority()) return;
+    if(Vehicle && VehicleSeat==0){Vehicle->Input=FPersonaVehicleInput();Vehicle->Handbrake=true;}
     const auto V = GetVitals(); const float H = V->GetHealth(), S = V->GetStamina(), F = V->GetHunger();
     OfflineView = GetBaseAimRotation();
     if (auto PS = GetPlayerState<APersonaPlayerState>()) { SavedTeam = PS->Team; SavedReady = PS->bReady; SavedPlayerName = PS->GetPlayerName(); }
@@ -361,15 +375,28 @@ void APersonaCharacter::SetSprintIntent(bool Enabled)
     Movement->bWantsSprint=Enabled;
     bSprinting=Movement->bWantsSprint && Movement->CanSprint();
 }
-void APersonaCharacter::MoveForward(const FInputActionValue& V) { if (Controller && IsAlive()) AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::X), V.Get<float>()); }
-void APersonaCharacter::MoveRight(const FInputActionValue& V) { if (Controller && IsAlive()) AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y), V.Get<float>()); }
+void APersonaCharacter::MoveForward(const FInputActionValue& V) { if (!Vehicle && !CasinoTable && !CasinoCashier && Controller && IsAlive()) AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::X), V.Get<float>()); }
+void APersonaCharacter::MoveRight(const FInputActionValue& V) { if (!Vehicle && !CasinoTable && !CasinoCashier && Controller && IsAlive()) AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y), V.Get<float>()); }
 void APersonaCharacter::LookYaw(const FInputActionValue& V) { AddControllerYawInput(V.Get<float>() * MouseSensitivity); }
 void APersonaCharacter::LookPitch(const FInputActionValue& V) { AddControllerPitchInput(-V.Get<float>() * MouseSensitivity); }
-void APersonaCharacter::SprintStart() { SetSprintIntent(true); }
+void APersonaCharacter::SprintStart() { if(!Vehicle && !CasinoTable)SetSprintIntent(true); }
 void APersonaCharacter::SprintEnd() { SetSprintIntent(false); }
-void APersonaCharacter::CrouchStart() { if(!IsAlive()) return; Crouch(); }
+void APersonaCharacter::CrouchStart() { if(Vehicle || CasinoTable || CasinoCashier || !IsAlive()) return; Crouch(); }
 void APersonaCharacter::CrouchEnd() { UnCrouch(); }
-void APersonaCharacter::Interact() { if(bDead && bDryCollapse) ServerWakeAlone(); else Interaction->TryInteract(); }
+void APersonaCharacter::Interact() { if(CasinoTable){if(Interaction->CasinoPanel)Interaction->CasinoPanel->SessionAction(TEXT("leave"));return;}if(Vehicle){ServerVehicleAction(TEXT("exit"));return;}if(bDead && bDryCollapse) ServerWakeAlone(); else Interaction->TryInteract(); }
+void APersonaCharacter::ContextJump()
+{
+    StopJumping();
+    if(Vehicle){if(VehicleSeat==0)ServerVehicleAction(TEXT("handbrake"));return;}
+    if(CasinoTable || CasinoCashier || bTransit || bLiftDriven || !IsAlive())return;
+    Jump();
+}
+bool APersonaCharacter::StationaryInteraction() const
+{return CasinoTable || CasinoCashier || Vehicle || bTransit || bLiftDriven;}
+bool APersonaCharacter::CanJumpInternal_Implementation() const
+{return !StationaryInteraction() && IsAlive() && Super::CanJumpInternal_Implementation();}
+void APersonaCharacter::Jump()
+{if(StationaryInteraction()){StopJumping();return;}Super::Jump();}
 void APersonaCharacter::Throw() { Interaction->ServerRelease(true); }
 void APersonaCharacter::Drop() { Interaction->BeginDrop(); }
 void APersonaCharacter::ToggleFieldMap()
@@ -383,7 +410,8 @@ void APersonaCharacter::RecoverFromThirst()
     if(!HasAuthority() || !bDryCollapse || !bDead) return;
     const auto Items=Loot->Items;
     const auto D=APersonaTrialDirector::Get(GetWorld());
-    ReviveAt(D ? D->HubSpawn : GetActorLocation());
+    const bool InHeist=D && APersonaHeistDirector::IsHeist(D->Run.TrialId) && D->InRun(this) && D->Run.Lift!=EPersonaLiftPhase::Hub;
+    ReviveAt(InHeist?GetActorLocation():D?D->HubSpawn:GetActorLocation());
     for(const auto& R:Items) if(auto P=UPersonaLoot::Spawn(GetWorld(),R,GetActorTransform())) Interaction->Store(P);
 }
 void APersonaCharacter::ServerWakeAlone_Implementation()
@@ -391,17 +419,24 @@ void APersonaCharacter::ServerWakeAlone_Implementation()
     if(!bDryCollapse || !bDead) return;
     for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
         if(*It!=this && !It->bNPC && !It->bOffline && It->IsAlive()) { Interaction->ClientFeedback(TEXT("Вас может поднять напарник")); return; }
+    if(auto D=APersonaTrialDirector::Get(GetWorld());D && APersonaHeistDirector::IsHeist(D->Run.TrialId) && D->InRun(this) && D->Run.Lift!=EPersonaLiftPhase::Hub){D->EndHeist(false);return;}
     RecoverFromThirst();
 }
 void APersonaCharacter::DropEnd() { Interaction->EndDrop(); }
-void APersonaCharacter::SlotOne() { Interaction->CancelActions(); Interaction->ServerSelectSlot(0); }
-void APersonaCharacter::SlotTwo() { Interaction->CancelActions(); Interaction->ServerSelectSlot(1); }
-void APersonaCharacter::SlotThree() { Interaction->CancelActions(); Interaction->ServerSelectSlot(2); }
-void APersonaCharacter::Fire() { if(!IsAlive()) { if(auto PC=Cast<APersonaPlayerController>(Controller)) PC->CycleSpectator(); } else if(Interaction->Held && Interaction->Held->Definition && !Interaction->Held->Definition->bShotgun) Interaction->ServerUseRation(Interaction->Held); else Weapon->Fire(); }
+void APersonaCharacter::SlotOne() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(0); }
+void APersonaCharacter::SlotTwo() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(1); }
+void APersonaCharacter::SlotThree() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(2); }
+void APersonaCharacter::SlotFour() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(3); }
+void APersonaCharacter::SlotFive() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(4); }
+void APersonaCharacter::SlotSix() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(5); }
+void APersonaCharacter::SlotSeven() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(6); }
+void APersonaCharacter::SlotEight() { if(Vehicle || CasinoTable || CasinoCashier)return; Interaction->CancelActions(); Interaction->ServerSelectSlot(7); }
+void APersonaCharacter::Fire() { if(Interaction->CasinoPanel && Interaction->CasinoPanel->IsInViewport())return; if(CasinoTable){Interaction->TryInteract();return;} if(Vehicle){Interaction->TryInteract();return;} if(Interaction->TryBuild()) return; if(!IsAlive()) { if(auto PC=Cast<APersonaPlayerController>(Controller)) PC->CycleSpectator(); } else if(Interaction->Held && Interaction->Held->Definition && !Interaction->Held->Definition->bShotgun) Interaction->ServerUseRation(Interaction->Held); else Weapon->Fire(); }
 void APersonaCharacter::AimStart() { Weapon->SetAim(true); }
 void APersonaCharacter::AimEnd() { Weapon->SetAim(false); }
-void APersonaCharacter::ReloadStart() { Weapon->Load(true); }
-void APersonaCharacter::ReloadEnd() { Weapon->Load(false); }
+void APersonaCharacter::ReloadStart() { if(Vehicle || CasinoTable || CasinoCashier)return; if(Interaction->Held && Interaction->Held->Definition && Interaction->Held->Definition->AssemblyPart>0) { Interaction->bRotateBuild=true;return; } Weapon->Load(true); }
+void APersonaCharacter::ReloadEnd() { Interaction->bRotateBuild=false; Weapon->Load(false); }
+void APersonaCharacter::RotateBuild(const FInputActionValue& V) { if(Interaction->bRotateBuild) Interaction->BuildYaw=FMath::UnwindDegrees(Interaction->BuildYaw+FMath::Sign(V.Get<float>())*15.f); }
 void APersonaCharacter::Pump() { Weapon->Pump(); }
 void APersonaCharacter::Inspect() { Weapon->Inspect(); }
 void APersonaCharacter::Safety() { Weapon->Safety(); }
@@ -431,19 +466,21 @@ void APersonaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     EI->BindAction(Action(TEXT("Yaw"), EInputActionValueType::Axis1D, EKeys::MouseX), ETriggerEvent::Triggered, this, &ThisClass::LookYaw);
     EI->BindAction(Action(TEXT("Pitch"), EInputActionValueType::Axis1D, EKeys::MouseY), ETriggerEvent::Triggered, this, &ThisClass::LookPitch);
     auto JumpAction = Action(TEXT("Jump"), EInputActionValueType::Boolean, EKeys::SpaceBar);
-    EI->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
+    EI->BindAction(JumpAction, ETriggerEvent::Started, this, &ThisClass::ContextJump);
     EI->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
     auto Sprint = Action(TEXT("Sprint"), EInputActionValueType::Boolean, EKeys::LeftShift);
     EI->BindAction(Sprint, ETriggerEvent::Started, this, &ThisClass::SprintStart); EI->BindAction(Sprint, ETriggerEvent::Completed, this, &ThisClass::SprintEnd);
     auto CrouchAction = Action(TEXT("Crouch"), EInputActionValueType::Boolean, EKeys::LeftControl);
     EI->BindAction(CrouchAction, ETriggerEvent::Started, this, &ThisClass::CrouchStart); EI->BindAction(CrouchAction, ETriggerEvent::Completed, this, &ThisClass::CrouchEnd);
     EI->BindAction(Action(TEXT("Interact"), EInputActionValueType::Boolean, EKeys::E), ETriggerEvent::Started, this, &ThisClass::Interact);
+    auto GearMouseAction=Action(TEXT("GearMouse"),EInputActionValueType::Boolean,EKeys::Q);EI->BindAction(GearMouseAction,ETriggerEvent::Started,this,&ThisClass::GearMouseStart);EI->BindAction(GearMouseAction,ETriggerEvent::Completed,this,&ThisClass::GearMouseEnd);
     auto DropAction=Action(TEXT("Drop"),EInputActionValueType::Boolean,EKeys::G);
     EI->BindAction(DropAction,ETriggerEvent::Started,this,&ThisClass::Drop); EI->BindAction(DropAction,ETriggerEvent::Completed,this,&ThisClass::DropEnd);
     EI->BindAction(Action(TEXT("FieldMap"), EInputActionValueType::Boolean, EKeys::M), ETriggerEvent::Started, this, &ThisClass::ToggleFieldMap);
     EI->BindAction(Action(TEXT("Fire"),EInputActionValueType::Boolean,EKeys::LeftMouseButton),ETriggerEvent::Started,this,&ThisClass::Fire);
     auto AimAction=Action(TEXT("Aim"),EInputActionValueType::Boolean,EKeys::RightMouseButton);
     EI->BindAction(AimAction,ETriggerEvent::Started,this,&ThisClass::AimStart); EI->BindAction(AimAction,ETriggerEvent::Completed,this,&ThisClass::AimEnd);
+    EI->BindAction(Action(TEXT("BuildRotate"),EInputActionValueType::Axis1D,EKeys::MouseWheelAxis),ETriggerEvent::Triggered,this,&ThisClass::RotateBuild);
     auto Reload=Action(TEXT("Reload"),EInputActionValueType::Boolean,EKeys::R);
     EI->BindAction(Reload,ETriggerEvent::Started,this,&ThisClass::ReloadStart); EI->BindAction(Reload,ETriggerEvent::Completed,this,&ThisClass::ReloadEnd);
     EI->BindAction(Action(TEXT("Pump"),EInputActionValueType::Boolean,EKeys::F),ETriggerEvent::Started,this,&ThisClass::Pump);
@@ -454,14 +491,19 @@ void APersonaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     EI->BindAction(Action(TEXT("SlotOne"), EInputActionValueType::Boolean, EKeys::One), ETriggerEvent::Started, this, &ThisClass::SlotOne);
     EI->BindAction(Action(TEXT("SlotTwo"), EInputActionValueType::Boolean, EKeys::Two), ETriggerEvent::Started, this, &ThisClass::SlotTwo);
     EI->BindAction(Action(TEXT("SlotThree"), EInputActionValueType::Boolean, EKeys::Three), ETriggerEvent::Started, this, &ThisClass::SlotThree);
+    EI->BindAction(Action(TEXT("SlotFour"), EInputActionValueType::Boolean, EKeys::Four), ETriggerEvent::Started, this, &ThisClass::SlotFour);
+    EI->BindAction(Action(TEXT("SlotFive"), EInputActionValueType::Boolean, EKeys::Five), ETriggerEvent::Started, this, &ThisClass::SlotFive);
+    EI->BindAction(Action(TEXT("SlotSix"), EInputActionValueType::Boolean, EKeys::Six), ETriggerEvent::Started, this, &ThisClass::SlotSix);
+    EI->BindAction(Action(TEXT("SlotSeven"), EInputActionValueType::Boolean, EKeys::Seven), ETriggerEvent::Started, this, &ThisClass::SlotSeven);
+    EI->BindAction(Action(TEXT("SlotEight"), EInputActionValueType::Boolean, EKeys::Eight), ETriggerEvent::Started, this, &ThisClass::SlotEight);
     auto Talk = Action(TEXT("Talk"), EInputActionValueType::Boolean, EKeys::V);
     EI->BindAction(Talk, ETriggerEvent::Started, this, &ThisClass::VoiceStart); EI->BindAction(Talk, ETriggerEvent::Completed, this, &ThisClass::VoiceEnd);
     Subsystem->AddMappingContext(Mapping, 0);
 }
 void APersonaCharacter::SetMaxHealth(float Value)
 { GetAbilitySystemComponent()->SetNumericAttributeBase(UPersonaAttributes::GetMaxHealthAttribute(),FMath::Max(1.f,Value)); }
-FText APersonaCharacter::InteractionLabel_Implementation() const { return bDead ? FText::FromString(bDryCollapse ? TEXT("E — помочь напарнику") : TEXT("E — осмотреть тело")) : FText::GetEmpty(); }
-void APersonaCharacter::Interact_Implementation(APersonaCharacter* C) { if(HasAuthority() && bDead && C && C->IsAlive()) { if(bDryCollapse) RecoverFromThirst(); else C->Interaction->ClientOpenLoot(this); } }
+FText APersonaCharacter::InteractionLabel_Implementation() const { return PersistentId.Contains(TEXT("_heist_Employee")) && IsAlive()?FText::FromString(TEXT("E — поговорить / потребовать открыть хранилище")):bDead ? FText::FromString(bDryCollapse ? TEXT("E — помочь напарнику") : TEXT("E — осмотреть тело")) : FText::GetEmpty(); }
+void APersonaCharacter::Interact_Implementation(APersonaCharacter* C) { if(HasAuthority() && ActorHasTag(TEXT("HeistEmployee")) && IsAlive()){if(auto H=APersonaHeistDirector::Get(GetWorld()))H->Employee(C,this);return;} if(HasAuthority() && bDead && C && C->IsAlive()) { if(bDryCollapse) RecoverFromThirst(); else C->Interaction->ClientOpenLoot(this); } }
 void APersonaCharacter::OnRep_Dead()
 {
     for(auto Box:HitVolumes) if(Box) Box->SetCollisionEnabled(bDead ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
@@ -530,10 +572,12 @@ void APersonaCharacter::ResetLivingMesh()
 }
 void APersonaCharacter::OnRep_ReplicatedMovement()
 {
+    if(bLiftDriven || Vehicle || CasinoTable)return;
     Super::OnRep_ReplicatedMovement();
 }
 void APersonaCharacter::OnRep_ReplicatedBasedMovement()
 {
+    if(bLiftDriven || Vehicle || CasinoTable)return;
     Super::OnRep_ReplicatedBasedMovement();
 }
 void APersonaCharacter::ApplyLiftPosition(const FVector& Position,bool Moving)
@@ -546,6 +590,9 @@ void APersonaCharacter::ApplyLiftPosition(const FVector& Position,bool Moving)
 void APersonaCharacter::OnRep_Transit()
 {
     auto Move=GetCharacterMovement();
+    CastChecked<UPersonaMovement>(Move)->SetExternalFrame(StationaryInteraction());
+    if((bLiftDriven || bTransit) && IsAlive()){Move->StopMovementImmediately();Move->DisableMovement();GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);return;}
+    if((Vehicle || CasinoTable || CasinoCashier) && IsAlive()){Move->DisableMovement();GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);return;}
     if(bTransitApplied!=bTransit)
     {
         bTransitApplied=bTransit;
@@ -560,7 +607,7 @@ void APersonaCharacter::OnRep_Transit()
 }
 void APersonaCharacter::HitReaction_Implementation(FName Bone,FVector_NetQuantizeNormal Direction,float Strength)
 {
-    if(bDead) return;
+    if(bDead || Vehicle || CasinoTable) return;
     // Living NPCs stay kinematic: an additive pose reacts to damage without
     // moving simulated limbs away from the authoritative movement capsule.
     if(bNPC) return;
@@ -636,5 +683,38 @@ void UPersonaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
         const FVector Local = C->GetActorRotation().UnrotateVector(C->GetVelocity());
         Direction = FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X));
         AimPitch = FRotator::NormalizeAxis(C->GetBaseAimRotation().Pitch);
+    }
+}
+
+bool APersonaCharacter::InGuardTerritory(const FVector& Point) const
+{
+    if(!bGuardTerritory)return true;
+    const FVector P=Point-GuardCenter;return FMath::Abs(P.X)<=GuardExtent.X && FMath::Abs(P.Y)<=GuardExtent.Y && FMath::Abs(P.Z)<=GuardExtent.Z;
+}
+bool APersonaCharacter::IsGuardAlly(const APersonaCharacter* Other) const
+{return Other && bNPC && Other->bNPC && !GuardFaction.IsEmpty() && GuardFaction==Other->GuardFaction;}
+
+void APersonaCharacter::SetLiftFrame(USceneComponent* Frame,const FTransform& Relative,bool Active)
+{
+    if(Vehicle)return;
+    if(Active && Frame)
+    {
+        if(!bLiftDriven || GetRootComponent()->GetAttachParent()!=Frame)
+        {
+            SetBase(static_cast<FMovementBaseInterfaceData*>(nullptr));
+            AttachToComponent(Frame,FAttachmentTransformRules::KeepWorldTransform);
+            SetActorRelativeTransform(Relative,false,nullptr,ETeleportType::TeleportPhysics);
+        }
+        bLiftDriven=true;OnRep_Transit();
+    }
+    else if(bLiftDriven)
+    {
+        DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);bLiftDriven=false;
+        FHitResult Floor;FCollisionQueryParams Q(SCENE_QUERY_STAT(LiftPassengerFloor),false,this);
+        for(auto P:Interaction->Slots)if(P)Q.AddIgnoredActor(P);
+        const FVector At=GetActorLocation();
+        if(GetWorld()->LineTraceSingleByChannel(Floor,At+FVector(0,0,30),At-FVector(0,0,220),ECC_Visibility,Q) && Floor.ImpactNormal.Z>.6f)
+            SetActorLocation(Floor.ImpactPoint+FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2),false,nullptr,ETeleportType::TeleportPhysics);
+        OnRep_Transit();if(HasAuthority())ForceNetUpdate();
     }
 }

@@ -1,4 +1,9 @@
-"""Blender background exporter. Never saves or modifies the source .blend."""
+﻿"""Blender background exporter. Never saves or modifies the source .blend."""
+
+import sys as _persona_sys
+from pathlib import Path as _PersonaPath
+_persona_sys.path.insert(0,str(_PersonaPath(__file__).resolve().parent))
+from persona_paths import MASTER as PERSONA_MASTER
 import bpy
 import bmesh
 import json
@@ -8,6 +13,11 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'SourceArt' / 'Persona'
 OUT.mkdir(parents=True, exist_ok=True)
+from persona_paths import require_master
+require_master()
+export_scene=bpy.data.scenes['00 | PERSONA']
+bpy.context.window.scene=export_scene
+raise RuntimeError('Use export_skin013.py: canonical clean skin is already saved in the master; this historical exporter is disabled.')
 source_rig = bpy.data.objects['Armature.007']
 source_rig.data.pose_position = 'REST'
 bpy.context.view_layer.update()
@@ -132,7 +142,7 @@ def export(name, objects):
 export('SK_Persona.fbx', meshes)
 export('SK_Persona_Arms.fbx', [arms])
 manifest = {
-    'source': 'blender/persona_01.blend', 'collection': 'PERSONA',
+    'source': str(PERSONA_MASTER), 'collection': 'PERSONA',
     'source_objects': [s.name for s in sources] + [source_rig.name],
     'height_cm': 180, 'source_height': high-low, 'scale_factor': factor,
     'bone_mapping': BONES, 'parents': PARENTS,

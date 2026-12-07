@@ -1,3 +1,4 @@
+#include "PersonaProgression.h"
 #include "PersonaInteraction.h"
 #include "PersonaCharacter.h"
 #include "PersonaFramework.h"
@@ -55,6 +56,14 @@ void UPersonaInteraction::TickComponent(float Delta,ELevelTick TickType,FActorCo
     auto C=Cast<APersonaCharacter>(GetOwner());
     auto PC=C ? Cast<APersonaPlayerController>(C->Controller) : nullptr;
     FTransform Placement; bool Valid=false;
+    if(C && C->IsLocallyControlled() && Held && Held->Definition && Held->Definition->AssemblyPart>0) {
+        auto P=APersonaProgression::Get(GetWorld());
+        const bool Show=P && !P->Installed && C->IsAlive() && !C->bTransit && PC && !PC->bShowMouseCursor;
+        if(Show) { Valid=P->Placement(C,BuildYaw,Placement); if(!Valid) { const auto Hit=TraceHit(); Placement=FTransform(FRotator(0,BuildYaw,0),Hit.bBlockingHit?FVector(Hit.ImpactPoint):C->GetActorLocation()+C->GetActorForwardVector()*180); }
+            if(!PlacementPreview) { PlacementPreview=NewObject<UStaticMeshComponent>(C); PlacementPreview->SetAbsolute(true,true,true);PlacementPreview->SetCollisionEnabled(ECollisionEnabled::NoCollision);PlacementPreview->SetCastShadow(false);PlacementPreview->RegisterComponent(); }
+            PlacementPreview->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Persona/Progression/Meshes/SM_WB_All.SM_WB_All")));for(int32 I=0;I<PlacementPreview->GetNumMaterials();++I) PlacementPreview->SetMaterial(I,LoadObject<UMaterialInterface>(nullptr,Valid?TEXT("/Game/Persona/Progression/M_BuildPreview.M_BuildPreview"):TEXT("/Game/Persona/Progression/M_BuildInvalid.M_BuildInvalid")));PlacementPreview->SetWorldTransform(Placement);
+        } if(PlacementPreview)PlacementPreview->SetVisibility(Show);return;
+    }
     const bool Show=C && C->IsLocallyControlled() && C->IsAlive() && !C->bTransit && PC &&
         !PC->IsPanelOpen() && !PC->bShowMouseCursor && !PC->IsLookInputIgnored() && !LootTarget && !bCharging &&
         FindCookwarePlacement(Placement,Valid) && Valid;

@@ -83,3 +83,7 @@ steam_appid.txt
 Script/BuildTools/
 .idea/
 __pycache__/
+
+# After Effects TIFF intermediates for ITEM2. The finished PNG sequence is tracked.
+/blender/Footage/ITEM2/rgba/*.tif
+/blender/Footage/ITEM2/rgba/*.tiff

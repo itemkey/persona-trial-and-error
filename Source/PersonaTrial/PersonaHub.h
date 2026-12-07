@@ -7,7 +7,7 @@
 #include "PersonaHub.generated.h"
 
 UENUM(BlueprintType)
-enum class EPersonaHubKind : uint8 { Storage, Switch, Stove, Sink, Vice, Workbench, Terminal, Lift, Gate, Screen };
+enum class EPersonaHubKind : uint8 { Storage, Switch, Stove, Sink, Vice, Workbench, Terminal, Lift, Gate, Screen, Casino, LiftDepart, LiftReturn };
 USTRUCT(BlueprintType)
 struct FPersonaHubPart
 {
@@ -60,6 +60,9 @@ public:
     UPROPERTY(Replicated, BlueprintReadOnly) bool bPowered=false;
     UPROPERTY(Replicated, BlueprintReadOnly) FString Message;
     UPROPERTY(EditAnywhere) bool bTrialObject=false;
+    // Authored controls travel with the shared platform on every peer.
+    UPROPERTY(EditAnywhere) bool bLiftMounted=false;
+    UPROPERTY(EditAnywhere) bool bSeparateLiftControls=false;
     FName PartId(int32 Index) const;
     FName HitPart(const UPrimitiveComponent* Component) const;
     bool HasCompartments() const;
@@ -68,6 +71,7 @@ public:
     void ReleaseViewer(APersonaCharacter* Character, FName Part);
     bool HasViewer(const APersonaCharacter* Character, FName Part) const;
 private:
+    FTransform LiftMountTransform;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> MovingParts;
     TArray<float> PartAlphas;
     TMap<FName,TArray<TWeakObjectPtr<APersonaCharacter>>> Viewers;
@@ -84,7 +88,7 @@ public:
 };
 
 UENUM(BlueprintType)
-enum class EPersonaTrialPhase : uint8 { Offered, Accepted, Wave, Intermission, Extraction, Purge, Failed, Forest };
+enum class EPersonaTrialPhase : uint8 { Offered, Accepted, Wave, Intermission, Extraction, Purge, Failed, Forest, Construction, Casino, Heist };
 UENUM(BlueprintType)
 enum class EPersonaLiftPhase : uint8 { Hub, Descending, Arena, Ascending };
 USTRUCT()
@@ -122,19 +126,24 @@ struct FPersonaRunRecord
     UPROPERTY() TArray<FPersonaCargoRecord> Cargo;
     UPROPERTY() TArray<FPersonaCargoRecord> Passengers;
     UPROPERTY() TArray<FTransform> Crates;
+    UPROPERTY() int32 Floor=0;
+    UPROPERTY() bool FloorSpawned=false;
+    UPROPERTY() TArray<FString> Guards;
+    UPROPERTY() FString ObjectiveItem;
 };
 UCLASS()
 class PERSONATRIAL_API APersonaTrialDirector : public AActor
 {
     GENERATED_BODY()
     friend class UPersonaDiagnostics;
+    friend class APersonaPlayerController;
 public:
     APersonaTrialDirector();
     virtual void BeginPlay() override;
     virtual void Tick(float Delta) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     static APersonaTrialDirector* Get(UWorld* World);
-    void AcceptTrial(class APersonaPlayerController* PC,FName TrialId);
+    void AcceptTrial(class APersonaPlayerController* PC,FName TrialId,bool Admin=false);
     class UPersonaTrialDefinition* FindTrial(FName TrialId) const;
     FString TrialDetails(FName TrialId) const;
     int32 SupplyPlayers() const;
@@ -168,6 +177,9 @@ public:
     UPROPERTY(Replicated) int32 RemainingNPC=0;
     UPROPERTY(Replicated) float PhaseEnd=0;
     bool ArenaReady() const;
+    void StartScenario();
+    void UpdateScenario();
+    void EndHeist(bool Success);
 private:
     bool bRestorePending=false, bLevelRequested=false;
     UPROPERTY(Replicated) float LiftStart=0;
@@ -185,6 +197,7 @@ private:
     void UnloadForestCargo();
     void UpdateCabin(const FVector& Position, bool Moving);
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Cabin;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> CabinLight;
     float DoorOpening = 1;
     float SurveyStep = 0;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Shaft;

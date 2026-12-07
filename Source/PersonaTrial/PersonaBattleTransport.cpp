@@ -11,7 +11,7 @@ THIRD_PARTY_INCLUDES_START
 #include "steam/isteamnetworkingmessages.h"
 THIRD_PARTY_INCLUDES_END
 
-namespace { constexpr int32 Channel=24101, Limit=1024*1024, PacketChunkBytes=24*1024; }
+namespace { constexpr int32 BattleChannel=24101, BattlePacketLimit=1024*1024, PacketChunkBytes=24*1024; }
 struct FPersonaBattleTransport::FImpl
 {
     bool Steam=false,Open=false;
@@ -31,7 +31,7 @@ struct FPersonaBattleTransport::FImpl
     void Close(FSocket*& S) { if(S) { S->Close();ISocketSubsystem::Get()->DestroySocket(S);S=nullptr; } }
     void Deliver(const FString& From,const TArray<uint8>& Data,TFunctionRef<void(const FString&,const FString&)> Receive)
     {
-        if(Data.IsEmpty() || Data.Num()>Limit) return;
+        if(Data.IsEmpty() || Data.Num()>BattlePacketLimit) return;
         FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(Data.GetData()),Data.Num());
         TSharedPtr<FJsonObject> Envelope;
         if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(Text.Length(),Text.Get())),Envelope) || !Envelope) return;
@@ -76,7 +76,7 @@ bool FPersonaBattleTransport::Send(const FString& Endpoint,const FString& Owner,
 {
     auto Envelope=MakeShared<FJsonObject>();Envelope->SetStringField(TEXT("owner"),Owner);Envelope->SetStringField(TEXT("body"),Message);
     FString Text;FJsonSerializer::Serialize(Envelope,TJsonWriterFactory<>::Create(&Text));
-    FTCHARToUTF8 Utf(*Text);if(Utf.Length()>Limit) return false;
+    FTCHARToUTF8 Utf(*Text);if(Utf.Length()>BattlePacketLimit) return false;
     TArray<uint8> Data;Data.Append(reinterpret_cast<const uint8*>(Utf.Get()),Utf.Length());
     if(Impl->Steam)
     {
@@ -87,7 +87,7 @@ bool FPersonaBattleTransport::Send(const FString& Endpoint,const FString& Owner,
         {
             TArray<uint8> Packet;FMemoryWriter W(Packet);uint32 Magic=0x50424D31;FGuid Guid=Id;int32 N=Count,Index=I,Total=Data.Num();
             W<<Magic<<Guid<<N<<Index<<Total;const int32 Bytes=FMath::Min(PacketChunkBytes,Total-I*PacketChunkBytes);W.Serialize(Data.GetData()+I*PacketChunkBytes,Bytes);
-            if(SteamNetworkingMessages()->SendMessageToUser(Peer,Packet.GetData(),Packet.Num(),k_nSteamNetworkingSend_Reliable,Channel)!=k_EResultOK) return false;
+            if(SteamNetworkingMessages()->SendMessageToUser(Peer,Packet.GetData(),Packet.Num(),k_nSteamNetworkingSend_Reliable,BattleChannel)!=k_EResultOK) return false;
         }
         return true;
     }
@@ -106,14 +106,14 @@ void FPersonaBattleTransport::Tick(TFunctionRef<void(const FString&,const FStrin
     if(Impl->Steam)
     {
         if(!SteamNetworkingMessages()) return;
-        SteamNetworkingMessage_t* Messages[32];int32 Count=SteamNetworkingMessages()->ReceiveMessagesOnChannel(Channel,Messages,UE_ARRAY_COUNT(Messages));
+        SteamNetworkingMessage_t* Messages[32];int32 Count=SteamNetworkingMessages()->ReceiveMessagesOnChannel(BattleChannel,Messages,UE_ARRAY_COUNT(Messages));
         for(int32 I=0;I<Count;++I)
         {
             auto M=Messages[I];TArray<uint8> Packet;Packet.Append(static_cast<uint8*>(M->m_pData),M->m_cbSize);
             const FString From=FString::Printf(TEXT("%llu"),M->m_identityPeer.GetSteamID64());M->Release();
             if(Packet.Num()<32 || Packet.Num()>PacketChunkBytes+32 || (!Impl->Open && !Impl->Owners.Contains(From))) continue;
             FMemoryReader R(Packet);uint32 Magic;FGuid Id;int32 N,Index,Total;R<<Magic<<Id<<N<<Index<<Total;
-            if(Magic!=0x50424D31 || N<1 || N>FMath::DivideAndRoundUp(Limit,PacketChunkBytes) || Index<0 || Index>=N || Total<1 || Total>Limit || N!=FMath::DivideAndRoundUp(Total,PacketChunkBytes)) continue;
+            if(Magic!=0x50424D31 || N<1 || N>FMath::DivideAndRoundUp(BattlePacketLimit,PacketChunkBytes) || Index<0 || Index>=N || Total<1 || Total>BattlePacketLimit || N!=FMath::DivideAndRoundUp(Total,PacketChunkBytes)) continue;
             const int32 Bytes=FMath::Min(PacketChunkBytes,Total-Index*PacketChunkBytes);if(Packet.Num()-R.Tell()!=Bytes) continue;
             const FString Key=From+Id.ToString();if(!Impl->Assemblies.Contains(Key) && Impl->Assemblies.Num()>=16) continue;
             auto& A=Impl->Assemblies.FindOrAdd(Key);if(!A.Started) { A.Started=Now;A.Count=N;A.Total=Total; }
@@ -144,12 +144,12 @@ void FPersonaBattleTransport::Tick(TFunctionRef<void(const FString&,const FStrin
         {
             if(C.Sent<C.Out.Num()) { int32 Sent=0;C.Socket->Send(C.Out.GetData()+C.Sent,C.Out.Num()-C.Sent,Sent);C.Sent+=Sent; }
             uint32 Available=0;
-            while(C.Socket->HasPendingData(Available) && Available>0 && C.In.Num()<=Limit+4)
+            while(C.Socket->HasPendingData(Available) && Available>0 && C.In.Num()<=BattlePacketLimit+4)
             { const int32 At=C.In.Num(),N=FMath::Min<int32>(Available,65536);C.In.AddUninitialized(N);int32 Read=0;C.Socket->Recv(C.In.GetData()+At,N,Read);C.In.SetNum(At+Read);if(!Read) break; }
             if(C.In.Num()>=4)
             {
                 int32 Size;FMemory::Memcpy(&Size,C.In.GetData(),4);
-                if(Size<1 || Size>Limit) Close=true;
+                if(Size<1 || Size>BattlePacketLimit) Close=true;
                 else if(C.In.Num()>=Size+4) { Delivered.Append(C.In.GetData()+4,Size);Close=true; }
             }
             if(!C.Out.IsEmpty() && C.Sent==C.Out.Num()) Close=true;

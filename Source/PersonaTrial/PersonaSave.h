@@ -8,6 +8,8 @@
 #include "PersonaCombat.h"
 #include "PersonaHub.h"
 #include "PersonaSubjectState.h"
+#include "PersonaProgression.h"
+#include "PersonaHeistState.h"
 #include "PersonaSave.generated.h"
 
 USTRUCT()
@@ -15,6 +17,7 @@ struct FPersonaObjectRecord
 {
     GENERATED_BODY()
     UPROPERTY() FString Id;
+    UPROPERTY() FString TrialRun;
     UPROPERTY() FTransform Transform;
     UPROPERTY() FVector Velocity = FVector::ZeroVector;
     UPROPERTY() FVector AngularVelocity = FVector::ZeroVector;
@@ -60,6 +63,9 @@ public:
     // properties. NewSector/SaveWorld explicitly write the current version.
     UPROPERTY() int32 Version = 3;
     UPROPERTY() FPersonaRunRecord Run;
+    UPROPERTY() FPersonaProgressRecord Progression;
+    UPROPERTY() FPersonaHeistRecord Heist;
+    UPROPERTY() TArray<FPersonaVehicleRecord> Vehicles;
     UPROPERTY() TArray<FForestResult> ForestResults;
     UPROPERTY() TArray<FNorthChartTile> Atlas;
     UPROPERTY() TMap<FIntPoint,float> Harvest;
@@ -67,6 +73,7 @@ public:
     UPROPERTY() int64 ForestAvailableAt = 0;
     UPROPERTY() FString Slot;
     UPROPERTY() FString Title;
+    UPROPERTY() bool AdminUsed=false;
     UPROPERTY() FDateTime Updated;
     UPROPERTY() FString CurrentMap = TEXT("/Game/Persona/Maps/L_Hub");
     UPROPERTY() bool Teams = false;

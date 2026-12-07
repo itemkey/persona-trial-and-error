@@ -1,4 +1,7 @@
-#include "PersonaFramework.h"
+﻿#include "PersonaFramework.h"
+#include "PersonaHeists.h"
+#include "PersonaProgression.h"
+#include "PersonaCasinoTables.h"
 #include "PersonaAttributes.h"
 #include "PersonaCharacter.h"
 #include "PersonaAI.h"
@@ -231,8 +234,12 @@ void APersonaGameMode::SetNPCCount(int32 Count)
 void UPersonaGameInstance::Init()
 {
     Super::Init(); FailureHandle = GEngine->OnNetworkFailure().AddUObject(this, &ThisClass::NetworkFailure);
-    if(FSlateApplication::IsInitialized())
-    { PhysicalInput=MakeShared<FPersonaInput>();FSlateApplication::Get().RegisterInputPreProcessor(PhysicalInput); }
+    EnsurePhysicalInput();
+}
+void UPersonaGameInstance::EnsurePhysicalInput()
+{
+    if(!PhysicalInput && FSlateApplication::IsInitialized())
+    { PhysicalInput=MakeShared<FPersonaInput>(); FSlateApplication::Get().RegisterInputPreProcessor(PhysicalInput,0); }
 }
 void UPersonaGameInstance::Shutdown()
 {
@@ -250,6 +257,7 @@ void UPersonaGameInstance::NetworkFailure(UWorld* World, UNetDriver* Driver, ENe
 void APersonaPlayerController::BeginPlay()
 {
     Super::BeginPlay();
+    GConfig->GetBool(TEXT("PersonaDriving"),TEXT("ClutchAssist"),bClutchAssist,GGameUserSettingsIni);
     if(IsLocalController()) GetGameInstance()->GetSubsystem<UPersonaOnline>()->ConnectionArrived();
     // Standalone/-game sessions should not display editor map-build notices.
     // Keep warnings available inside the editor and keep normal debug messages.
@@ -259,6 +267,7 @@ void APersonaPlayerController::BeginPlay()
 void APersonaPlayerController::EnsureLocalPanel()
 {
     if (!IsLocalController() || !GetPawn()) return;
+    if(auto GI=Cast<UPersonaGameInstance>(GetGameInstance())) GI->EnsurePhysicalInput();
     if (!IsValid(Panel))
         Panel = CreateWidget<UPersonaPanel>(this, PanelClass ? PanelClass.Get() : UPersonaPanel::StaticClass());
     if (Panel && !Panel->IsInViewport())
@@ -282,6 +291,7 @@ void APersonaPlayerController::PawnLeavingGame()
 }
 void APersonaPlayerController::TogglePauseMenu()
 {
+    if(auto C=Cast<APersonaCharacter>(GetPawn());C && C->Interaction->CasinoPanel && !C->Interaction->CasinoPanel->TableMode) { C->Interaction->CasinoPanel->Close(); return; }
     if(auto C=Cast<APersonaCharacter>(GetPawn())) { C->Interaction->CancelActions(); if(C->Interaction->LootTarget) { C->Interaction->CloseLoot(); return; } }
     if(bTerminalOpen) { CloseOverlays(); return; }
     if (PauseMenu && PauseMenu->IsInViewport())
@@ -289,20 +299,25 @@ void APersonaPlayerController::TogglePauseMenu()
         CloseOverlays(); return;
     }
     if (bPanelOpen) { CloseOverlays(); return; }
+    if(auto C=Cast<APersonaCharacter>(GetPawn());C && C->Interaction->CasinoPanel && C->Interaction->CasinoPanel->TableMode)C->Interaction->CasinoPanel->SetVisibility(ESlateVisibility::Collapsed);
     PauseMenu = CreateWidget<UPersonaMenu>(this); PauseMenu->bInGame = true; PauseMenu->AddToViewport(10);
     SetIgnoreMoveInput(true); SetIgnoreLookInput(true); StopTalking();
     FInputModeGameAndUI Mode; Mode.SetWidgetToFocus(PauseMenu->TakeWidget()); Mode.SetHideCursorDuringCapture(false); SetInputMode(Mode); bShowMouseCursor = true;
 }
 void APersonaPlayerController::CloseOverlays()
 {
+    auto Seated=Cast<APersonaCharacter>(GetPawn());const bool RestoreTable=Seated && Seated->CasinoTable && Seated->Interaction->CasinoPanel;
+    if(!RestoreTable)if(auto C=Cast<APersonaCharacter>(GetPawn());C && C->Interaction->CasinoPanel) { C->Interaction->CasinoPanel->Close(); }
     bTerminalOpen=false; bPanelOpen=false;
     if(Panel) Panel->SetPanelOpen(false);
     if(PauseMenu) PauseMenu->RemoveFromParent();
     ResetIgnoreMoveInput();ResetIgnoreLookInput();SetInputMode(FInputModeGameOnly());bShowMouseCursor=false;
-    if(auto C=Cast<APersonaCharacter>(GetPawn())) C->SetSprintIntent(IsInputKeyDown(EKeys::LeftShift));
+    if(RestoreTable){auto TablePanel=Seated->Interaction->CasinoPanel;TablePanel->SetVisibility(ESlateVisibility::Visible);SetIgnoreMoveInput(true);SetIgnoreLookInput(true);bShowMouseCursor=true;FInputModeGameAndUI Mode;Mode.SetWidgetToFocus(TablePanel->TakeWidget());Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);}
+    else if(auto C=Cast<APersonaCharacter>(GetPawn())) C->SetSprintIntent(IsInputKeyDown(EKeys::LeftShift));
 }
 void APersonaPlayerController::HandleTab()
 {
+    if(auto C=Cast<APersonaCharacter>(GetPawn());C && C->Interaction->CasinoPanel) { if(C->CasinoTable)return;C->Interaction->CasinoPanel->Close(); return; }
     if(bTerminalOpen) { CloseOverlays(); return; }
     if(auto C=Cast<APersonaCharacter>(GetPawn()); C && C->Interaction->LootTarget) C->Interaction->CloseLoot();
 }
@@ -310,6 +325,7 @@ bool APersonaPlayerController::IsPauseOpen() const { return PauseMenu && PauseMe
 void APersonaPlayerController::TogglePanel()
 {
     if(!IsHost()) return;
+    EnsureLocalPanel();
     if(GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->Locked())
     { if(auto C=Cast<APersonaCharacter>(GetPawn())) C->Interaction->ClientFeedback(TEXT("Администрирование недоступно во время командного боя."));return; }
     if(bPanelOpen) { CloseOverlays(); return; }
@@ -321,39 +337,11 @@ void APersonaPlayerController::TogglePanel()
 }
 void APersonaPlayerController::ServerGiveItem_Implementation(const FString& ItemPath,int32 Quantity)
 {
-    if(GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->Locked()) return;
-    auto C=Cast<APersonaCharacter>(GetPawn());auto Catalog=UPersonaItemCatalog::Get();
-    if(!IsHost() || !C || !C->IsAlive() || C->bTransit || !Catalog || Quantity<1 || Quantity>999) return;
-    auto Item=Catalog->Find(ItemPath);if(!Item) return;
-    const int32 Requested=Quantity;
-    int32 Placed=0;
-    while(Quantity>0)
-    {
-        FPersonaInventoryRecord R;R.Definition=ItemPath;R.Quantity=FMath::Min(Quantity,Item->MaxStack);
-        FTransform At=C->GetActorTransform();At.AddToTranslation(C->GetActorForwardVector()*110);
-        auto P=UPersonaLoot::Spawn(GetWorld(),R,At);if(!P) break;
-        C->Interaction->Store(P);
-        if(IsValid(P) && !P->Holder)
-        {
-            bool Safe=false;
-            for(int I=0;I<80 && !Safe;++I)
-            {
-                const float Angle=I*2.39996f;const float Radius=110+15*I;
-                const FVector Start=C->GetActorLocation()+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,120);
-                FHitResult Floor;FCollisionQueryParams Q(SCENE_QUERY_STAT(AdminItemFloor),false,C);Q.AddIgnoredActor(P);
-                if(!GetWorld()->LineTraceSingleByChannel(Floor,Start,Start-FVector(0,0,700),ECC_Visibility,Q) || Floor.ImpactNormal.Z<.6) continue;
-                FTransform Candidate=At;Candidate.SetLocation(Floor.ImpactPoint+FVector(0,0,P->Mesh->Bounds.BoxExtent.Z+8));
-                FTransform Clear;
-                if(P->FindSafePlacement(Candidate,Start,Clear)) { P->SetActorTransform(Clear,false,nullptr,ETeleportType::TeleportPhysics);P->OnRep_Holder();Safe=true; }
-            }
-            if(!Safe) { P->Destroy(); break; }
-        }
-        Quantity-=R.Quantity;Placed+=R.Quantity;
-    }
-    C->Interaction->ClientFeedback(FString::Printf(TEXT("Выдано: %s ×%d / %d"),*Item->DisplayName.ToString(),Placed,Requested));
+    ServerAdminAction_Implementation(TEXT("give"),ItemPath,Quantity,-1);
 }
 bool APersonaPlayerController::IsHost() const { return HasAuthority() && IsLocalController(); }
 void APersonaPlayerController::ServerAcceptTrial_Implementation(FName TrialId) { if(auto D=APersonaTrialDirector::Get(GetWorld())) D->AcceptTrial(this,TrialId); }
+void APersonaPlayerController::ServerAbortHeist_Implementation(){if(auto H=APersonaHeistDirector::Get(GetWorld()))H->Abort(Cast<APersonaCharacter>(GetPawn()));}
 void APersonaPlayerController::ServerArenaReady_Implementation(bool Ready) { bArenaReady=Ready; }
 void APersonaPlayerController::ClientTrialTerminal_Implementation()
 {
@@ -399,7 +387,10 @@ void APersonaPlayerController::ToggleMute(APersonaPlayerState* P)
 void APersonaPlayerController::Tick(float Delta)
 {
     Super::Tick(Delta); if (!IsLocalController()) return;
+    if(auto C=Cast<APersonaCharacter>(GetPawn());C && C->CasinoTable && !C->Interaction->CasinoPanel && !IsPauseOpen() && !bPanelOpen && GetWorld()->GetTimeSeconds()>CasinoViewRetry)
+    {CasinoViewRetry=GetWorld()->GetTimeSeconds()+.5f;C->Interaction->ServerCasino(TEXT("table:")+FString::FromInt(C->CasinoTable->TableIndex),C->CasinoTable->Revision,TEXT("view"),0);}
     EnsureLocalPanel();
+    if(IsHost()) TickAdmin(Delta);
     if(auto A=APersonaBattleArena::Get(GetWorld()))
     {
         if(!bBattleArenaReadySent && GetPawn() && A->ClientReady()) { bBattleArenaReadySent=true;ServerBattleArenaReady(); }
@@ -456,3 +447,9 @@ void APersonaPlayerController::ClientBattleTicket_Implementation(const FPersonaB
 void APersonaPlayerController::ClientBattleConnect_Implementation() { GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->ConnectArena(); }
 void APersonaPlayerController::ClientBattleReceipt_Implementation(const FString& Match,const FString& Hash,bool Commit) { GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->ReceiveReceiptStatus(Match,Hash,Commit); }
 void APersonaPlayerController::ClientBattleReturn_Implementation(bool Aborted) { GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->Return(Aborted); }
+
+void APersonaPlayerController::VehicleCursor(bool Open)
+{
+    if(Open){if(Panel)Panel->SetVisibility(ESlateVisibility::Visible);SetIgnoreLookInput(true);bShowMouseCursor=true;FInputModeGameAndUI Mode;if(Panel)Mode.SetWidgetToFocus(Panel->TakeWidget());Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);}
+    else{ResetIgnoreLookInput();bShowMouseCursor=false;SetInputMode(FInputModeGameOnly());}
+}

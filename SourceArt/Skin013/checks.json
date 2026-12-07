@@ -1,0 +1,14 @@
+[
+  {
+    "mesh": "SK_Persona_Body",
+    "vertices": 3650,
+    "unknown_weight_vertices": 0,
+    "unweighted_vertices": 0
+  },
+  {
+    "mesh": "SK_Persona_Head",
+    "vertices": 386,
+    "unknown_weight_vertices": 0,
+    "unweighted_vertices": 0
+  }
+]

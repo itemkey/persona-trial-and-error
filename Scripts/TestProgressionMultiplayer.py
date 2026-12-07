@@ -1,0 +1,53 @@
+"""Two-peer adversarial checks; uses opt-in fixtures for money and one part."""
+import math
+from phase4_checks import *
+checks=[]
+def check(n,p,t=15):wait(p,t);checks.append(dict(check=n,passed=True));print('PASS',n,flush=True)
+def aim(role,point):
+    eye=vec(me(role)['camera']);d=[point[i]-eye[i] for i in range(3)]
+    send(role,op='look',yaw=math.degrees(math.atan2(d[1],d[0])),pitch=math.degrees(math.atan2(d[2],math.hypot(*d[:2]))));time.sleep(.3)
+def money():return sum(s['quantity'] for s in me()['slots'] if s['definition']=='DA_Banknote')
+def action(move,value=0,role=0,identity=None,step=None):
+    p=state()['progression'];send(role,op='progression',action='casino',round=p['round'] if identity is None else identity,step=p['step'] if step is None else step,move=move,value=value);time.sleep(.35)
+try:
+    check('Two peers',lambda:len([c for c in state()['characters'] if not c['npc'] and not c['offline']])==2,45)
+    send(op='admin_give',item='/Game/Persona/Progression/DA_WB_1.DA_WB_1',quantity=1);send(op='progression',action='fixture',delivered=1);time.sleep(.3);send(op='slot',value=0)
+    place(0,1200,0,95);time.sleep(.5);aim(0,[1220,0,0]);send(op='progression',action='build',yaw=0);time.sleep(.4)
+    check('Placement cannot trap its builder',lambda:state()['progression']['installed']==0 and any(s['definition']=='DA_WB_1' for s in me()['slots']))
+    place(0,250,380,95);time.sleep(.4);aim(0,[260,280,0]);send(op='progression',action='build',yaw=0);time.sleep(.4)
+    check('Lift zone rejects placement',lambda:state()['progression']['installed']==0)
+    place(0,1200,0,95);time.sleep(.4);aim(0,[1400,0,0]);send(op='progression',action='build',yaw=90)
+    check('Free hub floor accepts rotated placement',lambda:all(state(i)['progression']['installed']==1 for i in range(2)))
+    approach_hub_terminal();time.sleep(.3);send(op='decision',accept=True,trialId='Casino');check('Casino loaded',lambda:state()['run']['loaded'],30)
+    send(op='board');time.sleep(.3);send(op='lift');check('Two-peer arrival',lambda:state()['run']['lift']==2,25)
+    place(1,100,-490,-12508);time.sleep(.4)
+    # Leave one participant by the dealer and board only the host.
+    place(0,-70,-70,-12505);time.sleep(.4);send(op='lift');time.sleep(.5)
+    check('Extraction cannot strand a living participant',lambda:state()['run']['lift']==2)
+    place(0,-100,-490,-12508);time.sleep(.4);send(op='progression',action='open')
+    send(op='admin_give',item='/Game/Persona/Progression/DA_Banknote.DA_Banknote',quantity=300);time.sleep(.4);send(op='progression',action='fixture',wins=2)
+    old=state()['progression'];action('start',2);check('Blackjack starts',lambda:not state()['progression']['done'])
+    expected=money();action('start',2,identity=old['round'],step=old['step'])
+    check('Repeated start cannot debit twice',lambda:money()==expected)
+    p=state()['progression'];action('stand',role=1)
+    check('Other player cannot act on the owner round',lambda:state()['progression']['step']==p['step'] and not state()['progression']['done'])
+    check('Client diagnostics contain no hidden round',lambda:'round' not in state(1)['progression'])
+    action('spin',999);check('Wrong game action rejected',lambda:state()['progression']['step']==p['step'])
+    identity=p['round'];step=p['step'];saved_at=vec(me()['position']);old_player=state()['localPlayer'];send(op='save');time.sleep(.4);slot=state()['sector'];send(op='load_sector',slot=slot)
+    check('New world has replaced the old session',lambda:state()['localPlayer']>=0 and state()['localPlayer']!=old_player and bool(me()),30)
+    check('Unfinished round restored',lambda:state()['progression']['round']==identity and state()['progression']['step']==step and not state()['progression']['done'],30)
+    send(1,op='connect',address='127.0.0.1:'+os.environ.get('PERSONA_TEST_PORT','7777'));check('Client reconnects during trial',lambda:state(1).get('run',{}).get('trialId')=='Casino' and bool(me(1)),25)
+    check('Collision ready before the player resumes',lambda:state()['run']['loaded'] and not me()['transit'] and sum((vec(me()['position'])[i]-saved_at[i])**2 for i in range(3))<100,25)
+    check('Escrow is not charged on reconnect',lambda:money()==expected)
+    send(op='progression',action='open');action('stand');check('Restored round resolves',lambda:state()['progression']['done'])
+    paid=money();action('stand',identity=identity,step=step);check('Result cannot pay twice',lambda:money()==paid)
+    action('start',4);send(op='progression',action='fixture',danger=0);time.sleep(.2);action('next')
+    check('Dealer execution kills the losing player',lambda:me()['dead'],6)
+    check('Earlier shared victory survives death',lambda:state()['progression']['wins']&2)
+    send(1,op='ui_click',text='Закрыть · Esc');send(op='board');time.sleep(.4)
+    button=vec(next(h for h in state(1)['hub'] if h['id']=='HubControl_return')['position'])
+    place(1,button[0]-110,button[1],button[2]+95);time.sleep(.6)
+    aim(1,[button[0]-20.2,button[1],button[2]+123]);send(1,op='interact')
+    check('Survivor returns and finishes trial',lambda:state()['run']['phase']==0,25)
+    check('Dead player loses carried money',lambda:not me()['dead'] and money()==0)
+finally:report('progression-multiplayer',checks)

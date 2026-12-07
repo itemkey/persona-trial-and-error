@@ -1,4 +1,4 @@
-#include "PersonaMovement.h"
+﻿#include "PersonaMovement.h"
 #include "PersonaCharacter.h"
 #include "PersonaAttributes.h"
 #include "PersonaWeapon.h"
@@ -61,6 +61,57 @@ UPersonaMovement::UPersonaMovement()
     MaxWalkSpeed=600; MaxWalkSpeedCrouched=280; MaxAcceleration=4200;
     BrakingDecelerationWalking=5200; GroundFriction=6; AirControl=.55f;
     AirControlBoostMultiplier=1; BrakingDecelerationFalling=80;
+}
+namespace
+{
+bool ExternalFrame(const ACharacter* Owner)
+{
+    auto C=Cast<APersonaCharacter>(Owner);
+    return C && C->IsAlive() && C->StationaryInteraction();
+}
+}
+namespace
+{
+void KeepExternalMovementClockAlive(UPersonaMovement* Movement)
+{
+    // Seated/transit characters intentionally send no CMC moves. The controller
+    // must not simulate the whole trip as a missing movement update on exit.
+    // Keep the receipt clock alive, preserving the client's movement timestamp.
+    if(Movement->GetOwner()->HasAuthority() && Movement->HasPredictionData_Server())
+    {
+        auto Data=Movement->GetPredictionData_Server_Character();
+        Data->ServerTimeStamp=Movement->GetWorld()->GetTimeSeconds();
+        Data->ResetForcedUpdateState();
+    }
+}
+}
+void UPersonaMovement::SetExternalFrame(bool Active)
+{
+    KeepExternalMovementClockAlive(this);
+    // MOVE_None alone still sends autonomous moves and applies queued walking
+    // corrections. Those corrections fight the independently smoothed chassis.
+    bClientIgnoreMovementCorrections=Active;
+    bIgnoreClientMovementErrorChecksAndCorrection=Active;
+    NetworkSmoothingMode=Active?ENetworkSmoothingMode::Disabled:GetClass()->GetDefaultObject<UPersonaMovement>()->NetworkSmoothingMode;
+    bNetworkSmoothingComplete=true;
+    if(HasPredictionData_Client())
+    {
+        auto Data=GetPredictionData_Client_Character();
+        Data->SavedMoves.Reset();Data->PendingMove.Reset();Data->LastAckedMove.Reset();Data->bUpdatePosition=false;
+        Data->MeshTranslationOffset=Data->OriginalMeshTranslationOffset=FVector::ZeroVector;
+        Data->MeshRotationOffset=Data->OriginalMeshRotationOffset=Data->MeshRotationTarget=FQuat::Identity;
+        // Keep the movement timestamp monotonic across entry and exit.
+    }
+}
+void UPersonaMovement::TickComponent(float Delta,ELevelTick Type,FActorComponentTickFunction* Tick)
+{
+    if(ExternalFrame(CharacterOwner)){KeepExternalMovementClockAlive(this);ConsumeInputVector();return;}
+    Super::TickComponent(Delta,Type,Tick);
+}
+void UPersonaMovement::ServerMove_PerformMovement(const FCharacterNetworkMoveData& MoveData)
+{
+    if(ExternalFrame(CharacterOwner))return;
+    Super::ServerMove_PerformMovement(MoveData);
 }
 bool UPersonaMovement::ServerCheckClientError(float TimeStamp,float DeltaTime,const FVector& Accel,const FVector& ClientWorldLocation,const FVector& RelativeClientLocation,FMovementBaseInterfaceData* Base,FName Bone,uint8 Mode)
 {

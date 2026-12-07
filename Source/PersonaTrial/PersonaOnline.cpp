@@ -1,4 +1,4 @@
-#include "PersonaOnline.h"
+﻿#include "PersonaOnline.h"
 #include "PersonaFramework.h"
 #include "PersonaSave.h"
 #include "PersonaBattle.h"
@@ -18,7 +18,7 @@ namespace PersonaSession
     const FName ProjectKey(TEXT("PERSONA_PROJECT"));
     const FName VersionKey(TEXT("PERSONA_VERSION"));
     const FString Project(TEXT("persona-trial-and-error"));
-    const FString Version(TEXT("0.11.0"));
+    const FString Version(TEXT("0.14.0"));
     const FName PurposeKey(TEXT("PERSONA_PURPOSE")),OwnerKey(TEXT("PERSONA_OWNER")),SectorKey(TEXT("PERSONA_SECTOR"));
     const FName OpenKey(TEXT("PERSONA_BATTLE_OPEN")),PlayersKey(TEXT("PERSONA_PLAYERS")),ControlKey(TEXT("PERSONA_CONTROL")),MatchKey(TEXT("PERSONA_MATCH"));
     const FName PortKey(TEXT("PERSONA_PORT"));

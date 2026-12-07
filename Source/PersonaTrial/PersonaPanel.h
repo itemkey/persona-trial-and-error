@@ -9,6 +9,27 @@ class USlider;
 class UButton;
 class APersonaPlayerState;
 UCLASS()
+class UPersonaResourceLink : public UUserWidget
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY() TObjectPtr<class UPersonaPanel> Panel;
+    FString Query;
+    void Setup(UPersonaPanel* InPanel,const FString& Caption,const FString& Search);
+    UFUNCTION() void Click();
+};
+UCLASS()
+class UPersonaAdminButton : public UUserWidget
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY() TObjectPtr<class UPersonaPanel> Panel;
+    FString Action,Argument;
+    int32 Value=0;
+    void Setup(UPersonaPanel* InPanel,const FString& Caption,const FString& InAction,const FString& InArgument=FString(),int32 InValue=0);
+    UFUNCTION() void Click();
+};
+UCLASS()
 class UPersonaSectorRow : public UUserWidget
 {
     GENERATED_BODY()
@@ -29,9 +50,11 @@ public:
     FName TrialId;
     FString Title;
     void Setup(class UPersonaPanel* InPanel,FName Id,const FString& Text);
+    void SetSelected(bool Selected);
     virtual void NativeOnInitialized() override;
 private:
     UPROPERTY() TObjectPtr<UTextBlock> Label;
+    UPROPERTY() TObjectPtr<UButton> ChoiceButton;
     UFUNCTION() void Choose();
 };
 
@@ -76,10 +99,32 @@ public:
     virtual void NativeTick(const FGeometry& Geometry, float Delta) override;
     void SetPanelOpen(bool Open);
     void SelectTrial(FName Id);
+    void FollowResource(const FString& Query);
+    void AdminClick(const FString& Action,const FString& Argument,int32 Value);
     virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
     virtual int32 NativePaint(const FPaintArgs& Args,const FGeometry& Geometry,const FSlateRect& CullingRect,
         FSlateWindowElementList& Elements,int32 Layer,const FWidgetStyle& Style,bool ParentEnabled) const override;
+    virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry,const FPointerEvent& Event) override;
+    virtual FReply NativeOnMouseButtonUp(const FGeometry& Geometry,const FPointerEvent& Event) override;
+    virtual FReply NativeOnMouseMove(const FGeometry& Geometry,const FPointerEvent& Event) override;
 private:
+    int32 PaintVehicle(const FGeometry& Geometry,FSlateWindowElementList& Elements,int32 Layer) const;
+    bool bGearDragging=false;
+    FVector2D GearKnob=FVector2D::ZeroVector;
+    void BuildAdmin(class UCanvasPanel* Canvas);
+    void UpdateAdmin(const FGeometry& Geometry,float Delta);
+    int32 AdminPlayerId() const;
+    UPROPERTY() TObjectPtr<class UBorder> AdminFrame;
+    UPROPERTY() TObjectPtr<class UWidgetSwitcher> AdminPages;
+    UPROPERTY() TObjectPtr<UTextBlock> AdminStatus;
+    UPROPERTY() TObjectPtr<UComboBoxString> AdminPlayers;
+    UPROPERTY() TObjectPtr<UComboBoxString> AdminTrials;
+    UPROPERTY() TObjectPtr<UComboBoxString> AdminCars;
+    TArray<int32> AdminPlayerIds;
+    TArray<FString> AdminTrialIds,AdminCarIds;
+    FString AdminRoster,AdminCarRoster,AdminConfirm;
+    double AdminConfirmUntil=0;
+    float AdminRefresh=0;
     UPROPERTY() TObjectPtr<UVerticalBox> Menu;
     UPROPERTY() TObjectPtr<UVerticalBox> Players;
     UPROPERTY() TObjectPtr<UTextBlock> Status;
@@ -122,7 +167,16 @@ private:
     UPROPERTY() TObjectPtr<class UEditableTextBox> TrialSearch;
     UPROPERTY() TObjectPtr<class UWrapBox> FindsRow;
     UPROPERTY() TObjectPtr<class UWrapBox> RequirementsRow;
+    UPROPERTY() TObjectPtr<class UWrapBox> PreparationLinks;
+    UPROPERTY() TObjectPtr<UTextBlock> PreparationText;
+    UPROPERTY() TObjectPtr<UTextBlock> ResourceSummary;
+    UPROPERTY() TObjectPtr<class UBorder> VehicleHitRegion;
+    TArray<TPair<FString,FName>> SearchHistory;
+    UFUNCTION() void SearchBack();
+    UFUNCTION() void SearchClear();
+    void RebuildPreparation();
     UPROPERTY() TObjectPtr<UTextBlock> StartingItems;
+    UFUNCTION() void SelectWorkbench();
     UFUNCTION() void SearchTrials(const FText& Text);
     void RebuildTrials();
     void RebuildFinds();
@@ -150,6 +204,7 @@ private:
     UFUNCTION() void NPC30();
     UFUNCTION() void Damage();
     UFUNCTION() void Food();
+    UFUNCTION() void AbortHeist();
     UFUNCTION() void Volume(float Value);
     UPROPERTY() TObjectPtr<UComboBoxString> ItemList;
     UPROPERTY() TObjectPtr<class UEditableTextBox> ItemSearch;

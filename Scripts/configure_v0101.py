@@ -53,9 +53,10 @@ catalog=data('DA_ItemCatalog',u.PersonaItemCatalog);catalog.set_editor_property(
 
 preview=root/'Artifacts/Previews/Icons0101';preview.mkdir(exist_ok=True,parents=True)
 for item in items:
-    icon=u.PersonaAssetTools.bake_item_icon(item,'/Game/Persona/Items/Icons/T_'+item.get_name())
-    if not icon:raise RuntimeError('Cannot render item icon: '+item.get_name())
-    save(icon);save(item)
+    path='/Game/Persona/Items/Icons/T_'+item.get_name()
+    icon=lib.load_asset(path)
+    if not icon:raise RuntimeError('Import the packed icon from blender/persona_01.blend first: '+path)
+    item.set_editor_property('icon',icon);save(item)
     task=u.AssetExportTask();task.object=icon;task.filename=str(preview/(item.get_name()+'.png'));task.automated=True;task.replace_identical=True;task.prompt=False;task.exporter=u.TextureExporterPNG()
     if not u.Exporter.run_asset_export_task(task):raise RuntimeError('Cannot export icon preview')
 

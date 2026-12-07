@@ -1,0 +1,1613 @@
+{
+  "source_sha256": "934e4bd3afdb293861fd5c3af9ff1b22fe66be580f09cbe2d56004260dfbff65",
+  "meshes": {
+    "SM_Hub_Lift": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | floor",
+        "HUB | Indicator white",
+        "HUB | graphite"
+      ],
+      "pickup": false
+    },
+    "SM_Hub_0": {
+      "materials": [
+        "HUB | deep concrete",
+        "HUB | graphite",
+        "HUB | concrete",
+        "HUB | black",
+        "HUB | Instruction screen - replace content here",
+        "HUB | steel matte",
+        "HUB | White strip"
+      ],
+      "pickup": false
+    },
+    "SM_Hub_1": {
+      "materials": [
+        "HUB | floor",
+        "Lab | Gunmetal"
+      ],
+      "pickup": false
+    },
+    "SM_Hub_2": {
+      "materials": [
+        "Lab | Carbon",
+        "Lab | Gunmetal",
+        "Lab | Limewash"
+      ],
+      "pickup": false
+    },
+    "SM_Hub_3": {
+      "materials": [
+        "Lab | Idle signal ink"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Lift": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | graphite",
+        "HUB | floor",
+        "HUB | Indicator white"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_110": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_111": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_112": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_113": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_114": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_115": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_116": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_Gate_117": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_0": {
+      "materials": [
+        "Lab | Cast concrete",
+        "Lab | Gunmetal",
+        "Lab | Blackened steel"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_1": {
+      "materials": [
+        "Lab | Basalt",
+        "Lab | Gunmetal",
+        "Lab | Opal glass",
+        "Lab | Blackened steel",
+        "Lab | Limewash",
+        "Lab | Cast concrete",
+        "Lab | Carbon",
+        "Lab | Shutter ply",
+        "Lab | Oxidised brass",
+        "Lab | Chalk stencil",
+        "Lab | Red oxide primer"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_2": {
+      "materials": [
+        "Lab | Cast concrete",
+        "Lab | Basalt",
+        "Lab | Carbon",
+        "Lab | Limewash",
+        "Lab | Blackened steel",
+        "Lab | Shutter ply",
+        "Lab | Gunmetal",
+        "Lab | Opal glass"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_3": {
+      "materials": [
+        "Lab | Gunmetal",
+        "Lab | Limewash",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply",
+        "Lab | Blackened steel"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_4": {
+      "materials": [
+        "Lab | Cast concrete",
+        "Lab | Basalt",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply",
+        "Lab | Carbon",
+        "Lab | Limewash",
+        "Lab | Blackened steel",
+        "Lab | Gunmetal",
+        "Lab | Opal glass"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_5": {
+      "materials": [
+        "Lab | Gunmetal",
+        "Lab | Limewash",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply",
+        "Lab | Blackened steel"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_6": {
+      "materials": [
+        "Lab | Carbon",
+        "Lab | Oxidised brass",
+        "Lab | Gunmetal",
+        "Lab | Chalk stencil"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_7": {
+      "materials": [
+        "Lab | Cast concrete",
+        "Lab | Basalt",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply",
+        "Lab | Carbon",
+        "Lab | Limewash",
+        "Lab | Blackened steel",
+        "Lab | Gunmetal",
+        "Lab | Opal glass"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_8": {
+      "materials": [
+        "Lab | Gunmetal",
+        "Lab | Limewash",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply",
+        "Lab | Blackened steel"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_9": {
+      "materials": [
+        "Lab | Carbon",
+        "Lab | Oxidised brass",
+        "Lab | Gunmetal",
+        "Lab | Chalk stencil"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_10": {
+      "materials": [
+        "Lab | Cast concrete",
+        "Lab | Basalt",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_11": {
+      "materials": [
+        "Lab | Carbon",
+        "Lab | Oxidised brass",
+        "Lab | Gunmetal",
+        "Lab | Chalk stencil"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_12": {
+      "materials": [
+        "Lab | Cast concrete",
+        "Lab | Gunmetal",
+        "Lab | Red oxide primer",
+        "Lab | Blackened steel",
+        "Lab | Limewash"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_13": {
+      "materials": [
+        "Lab | Gunmetal",
+        "Lab | Blackened steel",
+        "Lab | Opal glass",
+        "Lab | Carbon",
+        "Lab | Oxidised brass"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_15": {
+      "materials": [
+        "Lab | Shutter ply",
+        "Lab | Red oxide primer",
+        "Lab | Blackened steel",
+        "Lab | Gunmetal",
+        "Lab | Limewash",
+        "Lab | Cast concrete"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_16": {
+      "materials": [
+        "Lab | Carbon",
+        "Lab | Opal glass",
+        "Lab | Gunmetal",
+        "Lab | Limewash"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_17": {
+      "materials": [
+        "Lab | Gunmetal",
+        "Lab | Basalt",
+        "Lab | Red oxide primer",
+        "Lab | Shutter ply"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_18": {
+      "materials": [
+        "Lab | Carbon",
+        "Lab | Gunmetal",
+        "Lab | Limewash",
+        "Lab | Blackened steel",
+        "Lab | Chalk stencil"
+      ],
+      "pickup": false
+    },
+    "SM_Construction_20": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_WB_vice": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | graphite"
+      ],
+      "pickup": false
+    },
+    "SM_WB_vice_Carry": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | graphite"
+      ],
+      "pickup": true
+    },
+    "SM_WB_top": {
+      "materials": [
+        "HUB | deep concrete",
+        "HUB | light concrete",
+        "HUB | steel matte"
+      ],
+      "pickup": false
+    },
+    "SM_WB_top_Carry": {
+      "materials": [
+        "HUB | deep concrete",
+        "HUB | light concrete",
+        "HUB | steel matte"
+      ],
+      "pickup": true
+    },
+    "SM_WB_base": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | deep concrete"
+      ],
+      "pickup": false
+    },
+    "SM_WB_base_Carry": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | deep concrete"
+      ],
+      "pickup": true
+    },
+    "SM_WB_All": {
+      "materials": [
+        "HUB | steel matte",
+        "HUB | graphite",
+        "HUB | deep concrete",
+        "HUB | light concrete"
+      ],
+      "pickup": false
+    },
+    "SM_Banknote": {
+      "materials": [
+        "HUB | floor"
+      ],
+      "pickup": true
+    },
+    "SM_Hub_Control_terminal": {
+      "materials": [
+        "HUB | graphite",
+        "HUB | screen off",
+        "HUB | chalk",
+        "HUB | steel matte",
+        "HUB | concrete",
+        "HUB | deep concrete",
+        "HUB terminal lettering"
+      ],
+      "pickup": false
+    },
+    "SM_Hub_Control_depart": {
+      "materials": [
+        "HUB terminal buttons",
+        "HUB terminal lettering"
+      ],
+      "pickup": false
+    },
+    "SM_Hub_Control_return": {
+      "materials": [
+        "HUB terminal buttons",
+        "HUB terminal lettering"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_Lift": {
+      "materials": [
+        "Casino | HUB | steel matte",
+        "Casino | HUB | floor",
+        "Casino | HUB | Indicator white",
+        "Casino | HUB | graphite"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_0": {
+      "materials": [
+        "Casino | Lab | Basalt",
+        "Casino | Lab | Blackened steel",
+        "Casino | Lab | Gunmetal",
+        "Casino | Lab | Cast concrete",
+        "Casino | Lab | Oxidised brass",
+        "HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_1": {
+      "materials": [
+        "Casino | Lab | Carbon",
+        "Casino | Lab | Oxidised brass",
+        "Casino | Lab | Gunmetal",
+        "Casino | Lab | Limewash",
+        "Casino | Lab | Opal glass",
+        "Casino | Lab | Blackened steel",
+        "Casino | Lab | Basalt",
+        "Casino | Lab | Cast concrete",
+        "Casino | Lab | Shutter ply",
+        "Lab | Oxblood enamel"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_1_Decor": {
+      "materials": [
+        "Casino | Lab | Chalk stencil"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_2": {
+      "materials": [
+        "Casino | Lab | Carbon",
+        "Casino | Lab | Basalt",
+        "Casino | Lab | Limewash",
+        "Casino | Lab | Blackened steel",
+        "Casino | Lab | Gunmetal",
+        "Casino | Lab | Oxidised brass",
+        "Casino | Lab | Opal glass",
+        "Casino | Lab | Chalk stencil"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_2_Decor": {
+      "materials": [
+        "Casino | Lab | Chalk stencil",
+        "Casino | Lab | Limewash"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_3_Decor": {
+      "materials": [
+        "Casino | Lab | Limewash",
+        "Lab | Oxblood enamel",
+        "Casino | Lab | Carbon"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_5": {
+      "materials": [
+        "Casino | Lab | Blackened steel",
+        "Casino | Lab | Opal glass",
+        "Casino | Lab | Oxidised brass",
+        "Casino | Lab | Gunmetal"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_7": {
+      "materials": [
+        "Lab | Bottle green baize",
+        "Lab | Oxblood enamel",
+        "Casino | Lab | Carbon"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_7_Decor": {
+      "materials": [
+        "Casino | Lab | Chalk stencil",
+        "Casino | Lab | Limewash"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_9": {
+      "materials": [
+        "Casino | Lab | Blackened steel",
+        "Casino | Lab | Basalt"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_10": {
+      "materials": [
+        "Casino | HUB | floor"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_12": {
+      "materials": [
+        "Casino013 | Arrival concrete"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_13": {
+      "materials": [
+        "Casino014 | Print",
+        "Casino014 | Quiet felt",
+        "Casino | Lab | Carbon",
+        "Casino | Lab | Oxidised brass",
+        "Casino | Lab | Gunmetal",
+        "Lab | Oxblood enamel",
+        "Casino014 | Steel"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_13_Decor": {
+      "materials": [
+        "Casino014 | Warm paper"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_17": {
+      "materials": [
+        "Casino014 | Continuous concrete"
+      ],
+      "pickup": false
+    },
+    "SM_Casino_17_Decor": {
+      "materials": [
+        "Casino014 | Warm paper",
+        "Casino014 | Sign charcoal"
+      ],
+      "pickup": false
+    }
+  },
+  "materials": {
+    "HUB | steel matte": {
+      "color": [
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | floor": {
+      "color": [
+        0.17000000178813934,
+        0.17000000178813934,
+        0.17000000178813934,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | Indicator white": {
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 1.7999999523162842
+    },
+    "HUB | graphite": {
+      "color": [
+        0.054999999701976776,
+        0.054999999701976776,
+        0.054999999701976776,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | deep concrete": {
+      "color": [
+        0.11999999731779099,
+        0.11999999731779099,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | concrete": {
+      "color": [
+        0.25999999046325684,
+        0.25999999046325684,
+        0.25999999046325684,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | black": {
+      "color": [
+        0.008999999612569809,
+        0.008999999612569809,
+        0.008999999612569809,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | Instruction screen - replace content here": {
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 6.0
+    },
+    "HUB | White strip": {
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 4.0
+    },
+    "Lab | Gunmetal": {
+      "color": [
+        0.14800000190734863,
+        0.16200000047683716,
+        0.164000004529953,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Carbon": {
+      "color": [
+        0.014000000432133675,
+        0.017999999225139618,
+        0.020999999716877937,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Limewash": {
+      "color": [
+        0.5600000023841858,
+        0.5619999766349792,
+        0.5249999761581421,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Idle signal ink": {
+      "color": [
+        0.11800000071525574,
+        0.13899999856948853,
+        0.13500000536441803,
+        1.0
+      ],
+      "emission": 0.3499999940395355
+    },
+    "Lab | Cast concrete": {
+      "color": [
+        0.28999999165534973,
+        0.3059999942779541,
+        0.30000001192092896,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Blackened steel": {
+      "color": [
+        0.04800000041723251,
+        0.05900000035762787,
+        0.06199999898672104,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Basalt": {
+      "color": [
+        0.10199999809265137,
+        0.1120000034570694,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Opal glass": {
+      "color": [
+        0.949999988079071,
+        0.9440000057220459,
+        0.8700000047683716,
+        1.0
+      ],
+      "emission": 4.0
+    },
+    "Lab | Shutter ply": {
+      "color": [
+        0.2639999985694885,
+        0.21699999272823334,
+        0.15800000727176666,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Oxidised brass": {
+      "color": [
+        0.4099999964237213,
+        0.3089999854564667,
+        0.1770000010728836,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Chalk stencil": {
+      "color": [
+        0.7900000214576721,
+        0.7739999890327454,
+        0.6769999861717224,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Red oxide primer": {
+      "color": [
+        0.27000001072883606,
+        0.09799999743700027,
+        0.052000001072883606,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Oxblood enamel": {
+      "color": [
+        0.13899999856948853,
+        0.03799999877810478,
+        0.04399999976158142,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Lab | Bottle green baize": {
+      "color": [
+        0.03799999877810478,
+        0.10599999874830246,
+        0.08799999952316284,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "M_Persona": {
+      "color": [
+        0.012000000104308128,
+        0.014000000432133675,
+        0.01600000075995922,
+        1.0
+      ],
+      "emission": 1.0
+    },
+    "HUB | light concrete": {
+      "color": [
+        0.36000001430511475,
+        0.36000001430511475,
+        0.36000001430511475,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB terminal charcoal": {
+      "color": [
+        0.03500000014901161,
+        0.03500000014901161,
+        0.03500000014901161,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB terminal screen": {
+      "color": [
+        0.07000000029802322,
+        0.07000000029802322,
+        0.07000000029802322,
+        1.0
+      ],
+      "emission": 0.5
+    },
+    "HUB terminal lettering": {
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "emission": 0.699999988079071
+    },
+    "HUB terminal buttons": {
+      "color": [
+        0.30000001192092896,
+        0.30000001192092896,
+        0.30000001192092896,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | screen off": {
+      "color": [
+        0.02500000037252903,
+        0.02500000037252903,
+        0.02500000037252903,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "HUB | chalk": {
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | HUB | steel matte": {
+      "color": [
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | HUB | floor": {
+      "color": [
+        0.17000000178813934,
+        0.17000000178813934,
+        0.17000000178813934,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | HUB | Indicator white": {
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 1.7999999523162842
+    },
+    "Casino | HUB | graphite": {
+      "color": [
+        0.054999999701976776,
+        0.054999999701976776,
+        0.054999999701976776,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Basalt": {
+      "color": [
+        0.10199999809265137,
+        0.1120000034570694,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Blackened steel": {
+      "color": [
+        0.04800000041723251,
+        0.05900000035762787,
+        0.06199999898672104,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Gunmetal": {
+      "color": [
+        0.14800000190734863,
+        0.16200000047683716,
+        0.164000004529953,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Cast concrete": {
+      "color": [
+        0.28999999165534973,
+        0.3059999942779541,
+        0.30000001192092896,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Oxidised brass": {
+      "color": [
+        0.4099999964237213,
+        0.3089999854564667,
+        0.1770000010728836,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Carbon": {
+      "color": [
+        0.014000000432133675,
+        0.017999999225139618,
+        0.020999999716877937,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Limewash": {
+      "color": [
+        0.5600000023841858,
+        0.5619999766349792,
+        0.5249999761581421,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Opal glass": {
+      "color": [
+        0.949999988079071,
+        0.9440000057220459,
+        0.8700000047683716,
+        1.0
+      ],
+      "emission": 4.0
+    },
+    "Casino | Lab | Shutter ply": {
+      "color": [
+        0.2639999985694885,
+        0.21699999272823334,
+        0.15800000727176666,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Lab | Chalk stencil": {
+      "color": [
+        0.7900000214576721,
+        0.7739999890327454,
+        0.6769999861717224,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino013 | Arrival concrete": {
+      "color": [
+        0.23000000417232513,
+        0.23999999463558197,
+        0.25,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Casino013 | Charcoal": {
+      "color": [
+        0.02500000037252903,
+        0.02800000086426735,
+        0.029999999329447746,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino013 | Quiet felt": {
+      "color": [
+        0.07000000029802322,
+        0.07999999821186066,
+        0.07999999821186066,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino013 | Steel": {
+      "color": [
+        0.10999999940395355,
+        0.11999999731779099,
+        0.12999999523162842,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino | Casino013 | Paper and lettering": {
+      "color": [
+        0.7200000286102295,
+        0.7200000286102295,
+        0.6899999976158142,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Print": {
+      "color": [
+        0.008999999612569809,
+        0.010999999940395355,
+        0.012000000104308128,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Quiet felt": {
+      "color": [
+        0.054999999701976776,
+        0.06700000166893005,
+        0.06700000166893005,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Steel": {
+      "color": [
+        0.11999999731779099,
+        0.12999999523162842,
+        0.14000000059604645,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Warm paper": {
+      "color": [
+        0.8199999928474426,
+        0.8100000023841858,
+        0.7599999904632568,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Continuous concrete": {
+      "color": [
+        0.23000000417232513,
+        0.23999999463558197,
+        0.25,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Casino014 | Sign charcoal": {
+      "color": [
+        0.012000000104308128,
+        0.014000000432133675,
+        0.01600000075995922,
+        1.0
+      ],
+      "emission": 0.0
+    }
+  },
+  "maps": {
+    "Hub": {
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "lift": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "control": [
+        216.89088344573975,
+        -241.5405035018921,
+        112.99999952316284
+      ],
+      "actors": [
+        {
+          "mesh": "SM_Hub_0"
+        },
+        {
+          "mesh": "SM_Hub_1",
+          "build_floor": true
+        },
+        {
+          "mesh": "SM_Hub_2"
+        },
+        {
+          "mesh": "SM_Hub_3"
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            5500.0,
+            -400.0,
+            3200.0
+          ],
+          "energy": 88000.0,
+          "color": [
+            0.8799999952316284,
+            0.9300000071525574,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -200.0,
+            200.0,
+            1400.0
+          ],
+          "energy": 3700.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -5300.0,
+            2000.0,
+            3700.0
+          ],
+          "energy": 76000.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -2300.0,
+            -5400.0,
+            5200.0
+          ],
+          "energy": 54000.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "kind": "terminal",
+          "mesh": "SM_Hub_Control_terminal",
+          "position": [
+            -400.0000476837158,
+            444.99993324279785,
+            0
+          ],
+          "lift_mounted": false
+        },
+        {
+          "kind": "depart",
+          "mesh": "SM_Hub_Control_depart",
+          "position": [
+            221.89090251922607,
+            -241.5405035018921,
+            0
+          ],
+          "lift_mounted": true
+        },
+        {
+          "kind": "return",
+          "mesh": "SM_Hub_Control_return",
+          "position": [
+            221.89090251922607,
+            -241.5405035018921,
+            0
+          ],
+          "lift_mounted": true
+        }
+      ],
+      "arrivals": [
+        {
+          "position": [
+            -1200.0,
+            179.99999523162842,
+            94.9999988079071
+          ],
+          "yaw": -4.729147422349135,
+          "pitch": 8.0
+        },
+        {
+          "position": [
+            -1200.0,
+            60.00000238418579,
+            94.9999988079071
+          ],
+          "yaw": -3.7538634301025455,
+          "pitch": 8.0
+        },
+        {
+          "position": [
+            -1200.0,
+            -60.00000238418579,
+            94.9999988079071
+          ],
+          "yaw": -2.77639633864249,
+          "pitch": 8.0
+        },
+        {
+          "position": [
+            -1200.0,
+            -179.99999523162842,
+            94.9999988079071
+          ],
+          "yaw": -1.7973094251320838,
+          "pitch": 8.0
+        }
+      ]
+    },
+    "Construction": {
+      "offset": [
+        0,
+        -2000,
+        -12600
+      ],
+      "lift": [
+        0.0,
+        2000.0,
+        0.0
+      ],
+      "control": [
+        241.5405511856079,
+        2216.8909072875977,
+        113.0000114440918
+      ],
+      "actors": [
+        {
+          "mesh": "SM_Construction_Gate_110",
+          "gate": 0
+        },
+        {
+          "mesh": "SM_Construction_Gate_111",
+          "gate": 1
+        },
+        {
+          "mesh": "SM_Construction_Gate_112",
+          "gate": 2
+        },
+        {
+          "mesh": "SM_Construction_Gate_113",
+          "gate": 3
+        },
+        {
+          "mesh": "SM_Construction_Gate_114",
+          "gate": 3
+        },
+        {
+          "mesh": "SM_Construction_Gate_115",
+          "gate": 3
+        },
+        {
+          "mesh": "SM_Construction_Gate_116",
+          "gate": 3
+        },
+        {
+          "mesh": "SM_Construction_Gate_117",
+          "gate": 3
+        },
+        {
+          "mesh": "SM_Construction_0"
+        },
+        {
+          "mesh": "SM_Construction_1"
+        },
+        {
+          "mesh": "SM_Construction_2"
+        },
+        {
+          "mesh": "SM_Construction_3"
+        },
+        {
+          "mesh": "SM_Construction_4"
+        },
+        {
+          "mesh": "SM_Construction_5"
+        },
+        {
+          "mesh": "SM_Construction_6"
+        },
+        {
+          "mesh": "SM_Construction_7"
+        },
+        {
+          "mesh": "SM_Construction_8"
+        },
+        {
+          "mesh": "SM_Construction_9"
+        },
+        {
+          "mesh": "SM_Construction_10"
+        },
+        {
+          "mesh": "SM_Construction_11"
+        },
+        {
+          "mesh": "SM_Construction_12"
+        },
+        {
+          "mesh": "SM_Construction_13"
+        },
+        {
+          "mesh": "SM_Construction_15"
+        },
+        {
+          "mesh": "SM_Construction_16"
+        },
+        {
+          "mesh": "SM_Construction_17"
+        },
+        {
+          "mesh": "SM_Construction_18"
+        },
+        {
+          "mesh": "SM_Construction_20"
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            -1200.0,
+            1300.0,
+            2800.0
+          ],
+          "energy": 23500.0,
+          "color": [
+            1.0,
+            0.8999999761581421,
+            0.7799999713897705
+          ]
+        },
+        {
+          "position": [
+            800.0,
+            -1600.0,
+            2100.0
+          ],
+          "energy": 20400.0,
+          "color": [
+            0.7599999904632568,
+            0.8500000238418579,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            1800.0,
+            2100.0,
+            1200.0
+          ],
+          "energy": 2400.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -300.0,
+            150.0,
+            283.99999141693115
+          ],
+          "energy": 240.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -300.0,
+            150.0,
+            644.0000057220459
+          ],
+          "energy": 240.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -300.0,
+            150.0,
+            1003.9999961853027
+          ],
+          "energy": 240.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -469.9999809265137,
+            -351.99999809265137,
+            1328.9999961853027
+          ],
+          "energy": 100.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        }
+      ]
+    },
+    "Casino": {
+      "offset": [
+        0,
+        -600,
+        -12600
+      ],
+      "lift": [
+        0.0,
+        600.0,
+        0.0
+      ],
+      "control": [
+        241.5405511856079,
+        816.890811920166,
+        113.0000114440918
+      ],
+      "actors": [
+        {
+          "mesh": "SM_Casino_0"
+        },
+        {
+          "mesh": "SM_Casino_1"
+        },
+        {
+          "mesh": "SM_Casino_1_Decor",
+          "no_collision": true
+        },
+        {
+          "mesh": "SM_Casino_2"
+        },
+        {
+          "mesh": "SM_Casino_2_Decor",
+          "no_collision": true
+        },
+        {
+          "mesh": "SM_Casino_3_Decor",
+          "no_collision": true
+        },
+        {
+          "mesh": "SM_Casino_5"
+        },
+        {
+          "mesh": "SM_Casino_7"
+        },
+        {
+          "mesh": "SM_Casino_7_Decor",
+          "no_collision": true
+        },
+        {
+          "mesh": "SM_Casino_9"
+        },
+        {
+          "mesh": "SM_Casino_10"
+        },
+        {
+          "mesh": "SM_Casino_12"
+        },
+        {
+          "mesh": "SM_Casino_13"
+        },
+        {
+          "mesh": "SM_Casino_13_Decor",
+          "no_collision": true
+        },
+        {
+          "mesh": "SM_Casino_17"
+        },
+        {
+          "mesh": "SM_Casino_17_Decor",
+          "no_collision": true
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            10.000000149011612,
+            -204.99999523162842,
+            369.0000057220459
+          ],
+          "energy": 485.0,
+          "color": [
+            1.0,
+            0.8899999856948853,
+            0.7400000095367432
+          ]
+        },
+        {
+          "position": [
+            -359.99999046325684,
+            400.0,
+            450.0
+          ],
+          "energy": 235.0,
+          "color": [
+            0.8299999833106995,
+            0.8899999856948853,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            0.0,
+            -580.0000190734863,
+            550.0
+          ],
+          "energy": 390.0,
+          "color": [
+            1.0,
+            0.8799999952316284,
+            0.7200000286102295
+          ]
+        },
+        {
+          "position": [
+            -594.9999809265137,
+            430.0000190734863,
+            571.999979019165
+          ],
+          "energy": 305.0,
+          "color": [
+            0.8199999928474426,
+            0.8999999761581421,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            -594.9999809265137,
+            -359.99999046325684,
+            571.999979019165
+          ],
+          "energy": 305.0,
+          "color": [
+            0.8199999928474426,
+            0.8999999761581421,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            594.9999809265137,
+            430.0000190734863,
+            571.999979019165
+          ],
+          "energy": 305.0,
+          "color": [
+            0.8199999928474426,
+            0.8999999761581421,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            594.9999809265137,
+            -359.99999046325684,
+            571.999979019165
+          ],
+          "energy": 305.0,
+          "color": [
+            0.8199999928474426,
+            0.8999999761581421,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            0.0,
+            860.0000381469727,
+            279.9999952316284
+          ],
+          "energy": 230.0,
+          "color": [
+            0.9300000071525574,
+            0.9599999785423279,
+            1.0
+          ]
+        },
+        {
+          "position": [
+            179.99999523162842,
+            -459.99999046325684,
+            379.9999952316284
+          ],
+          "energy": 125.0,
+          "color": [
+            1.0,
+            0.8500000238418579,
+            0.6800000071525574
+          ]
+        }
+      ]
+    }
+  },
+  "dealer_animation": {
+    "source_action": "PERSONA | Casino dealer shotgun draw",
+    "draw_duration": 0.8,
+    "draw_drop_metres": 0.55,
+    "shot_time": 1.0
+  },
+  "preview_materials": {
+    "M_BuildPreview": {
+      "unreal_package": "/Game/Persona/Progression/M_BuildPreview",
+      "color": [
+        0.6499999761581421,
+        0.8500000238418579,
+        0.8500000238418579,
+        0.2199999988079071
+      ],
+      "opacity": 0.22
+    },
+    "M_BuildInvalid": {
+      "unreal_package": "/Game/Persona/Progression/M_BuildInvalid",
+      "color": [
+        0.699999988079071,
+        0.11999999731779099,
+        0.07999999821186066,
+        0.30000001192092896
+      ],
+      "opacity": 0.3
+    }
+  }
+}

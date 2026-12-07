@@ -1,5 +1,6 @@
-#include "PersonaCombat.h"
+﻿#include "PersonaCombat.h"
 #include "PersonaCharacter.h"
+#include "PersonaProgression.h"
 #include "PersonaAI.h"
 #include "PersonaAttributes.h"
 #include "PersonaWeapon.h"
@@ -79,13 +80,13 @@ void APersonaCharacter::Landed(const FHitResult& Hit)
 void APersonaCharacter::UpdateView(float Delta)
 {
     if(bNPC) return;
-    const float TargetHeight=bIsCrouched ? CrouchedEyeHeight : 68.f;
+    const float TargetHeight=CasinoTable?88.f:Vehicle?71.f:bIsCrouched ? CrouchedEyeHeight : 68.f;
     // Exponential decay remains stable across frame rates and capsule corrections.
     CameraHeight=FMath::Lerp(TargetHeight,CameraHeight,FMath::Exp(-Delta*4.6f/FMath::Max(.05f,CrouchTransitionTime)));
     if(!IsLocallyControlled()) { Camera->SetRelativeLocation(FVector(0,0,CameraHeight)); return; }
     const float Amount=FMath::Clamp(CameraMotionIntensity*CVarPersonaCameraMotion.GetValueOnGameThread(),0.f,2.f);
     const float Aim=Weapon->AimAlpha;
-    const float Motion=Amount*(1-.85f*Aim)*(IsAlive() && !bTransit ? 1.f : 0.f);
+    const float Motion=Amount*(1-.85f*Aim)*(IsAlive() && !bTransit && !Vehicle && !CasinoTable && !CasinoCashier ? 1.f : 0.f);
     const FVector Velocity=GetVelocity();
     const FVector Acceleration=(Velocity-PreviousViewVelocity)/FMath::Max(Delta,.001f);
     const FRotator Control=GetBaseAimRotation();
@@ -101,11 +102,11 @@ void APersonaCharacter::UpdateView(float Delta)
         0,
         FMath::Clamp(-Turn*.0014f-LocalAcceleration.Y*.0001f,-.7f,.7f));
     ViewSway=FMath::RInterpTo(ViewSway,SwayTarget,Delta,12);
-    Camera->SetRelativeLocation(FVector(0,FMath::Sin(HandMotionTime)*Gait*.3f*Motion,CameraHeight+(Bob+LandingOffset)*Motion));
+    Camera->SetRelativeLocation(FVector(Vehicle?5.f:0.f,FMath::Sin(HandMotionTime)*Gait*.3f*Motion,CameraHeight+(Bob+LandingOffset)*Motion));
     FRotator View=Control+ViewSway*Motion;
     View.Pitch+=DamageKick*.8f*Amount;
     Camera->SetWorldRotation(View);
-    const float FOV=FMath::Lerp(bSprinting ? SprintFOV : NormalFOV,AimFOV,Aim);
+    const float FOV=CasinoTable?94.f:FMath::Lerp(bSprinting ? SprintFOV : NormalFOV,AimFOV,Aim);
     Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView,FOV,Delta,10));
     Camera->SetFirstPersonFieldOfView(ViewmodelFOV);
     PreviousViewVelocity=Velocity; PreviousViewYaw=Control.Yaw;

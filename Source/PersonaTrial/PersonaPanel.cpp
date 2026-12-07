@@ -1,4 +1,7 @@
-#include "PersonaPanel.h"
+﻿#include "PersonaPanel.h"
+#include "PersonaDisplay.h"
+#include "PersonaCatalog.h"
+#include "PersonaProgression.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "PersonaFramework.h"
@@ -24,6 +27,8 @@
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
+#include "Components/ButtonSlot.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
 #include "Components/ComboBoxString.h"
 #include "Components/Slider.h"
@@ -42,6 +47,19 @@ namespace
         auto T = Tree->ConstructWidget<UTextBlock>(); T->SetText(FText::FromString(Value));
         auto Font = T->GetFont(); Font.Size = Size; T->SetFont(Font); T->SetColorAndOpacity(FLinearColor(.82f,.85f,.88f));
         return T;
+    }
+    UTextBlock* TerminalText(UWidgetTree* Tree,const FString& Value,int32 Size=16,bool Bold=false)
+    {
+        auto T=Text(Tree,Value,Size);auto Font=T->GetFont();Font.TypefaceFontName=Bold ? TEXT("Bold") : TEXT("Regular");T->SetFont(Font);return T;
+    }
+    FButtonStyle TerminalButtonStyle()
+    {
+        FButtonStyle S;
+        S.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.045f,.052f,.058f),4.f));
+        S.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.085f,.095f,.105f),4.f));
+        S.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.12f,.135f,.15f),4.f));
+        S.SetDisabled(FSlateRoundedBoxBrush(FLinearColor(.025f,.028f,.032f),4.f));
+        S.SetNormalPadding(FMargin(14,10));S.SetPressedPadding(FMargin(14,10));return S;
     }
 }
 void UPersonaLootRow::NativeOnInitialized()
@@ -62,60 +80,36 @@ void UPersonaPlayerRow::SetPlayer(APersonaPlayerState* InPlayer) { Player = InPl
 void UPersonaPlayerRow::Mute() { if (auto PC = Cast<APersonaPlayerController>(GetOwningPlayer())) PC->ToggleMute(Player); }
 void UPersonaPlayerRow::NativeTick(const FGeometry& Geometry, float Delta)
 {
-    Super::NativeTick(Geometry, Delta); if (!Player || !Label) return;
+    Super::NativeTick(Geometry, Delta);
+    if (!Player || !Label) return;
     auto PC = Cast<APersonaPlayerController>(GetOwningPlayer());
     auto C = Cast<APersonaCharacter>(Player->GetPawn());
-    const FString Name = Player->GetPlayerName().Left(24);
+    const FString Name = PersonaDisplayName(Player->GetPlayerName());
     Label->SetText(FText::FromString(FString::Printf(TEXT("%s\nT%d | %s %s %s"), *Name, Player->Team+1,
         Player->bReady ? TEXT("READY") : TEXT("WAIT"), C && C->Voice->bTalking ? TEXT("[VOICE]") : TEXT(""),
         PC && PC->IsMuted(Player) ? TEXT("[MUTED]") : TEXT("[click: mute]"))));
 }
 UButton* UPersonaPanel::AddButton(UVerticalBox* Parent, const FString& Value)
 {
-    auto B = WidgetTree->ConstructWidget<UButton>(); B->SetBackgroundColor(FLinearColor(.04f,.045f,.055f,.95f));
+    auto B = WidgetTree->ConstructWidget<UButton>(); B->SetStyle(TerminalButtonStyle());
     B->AddChild(Text(WidgetTree, Value)); Parent->AddChild(B); return B;
 }
 void UPersonaPanel::NativeOnInitialized()
 {
     Super::NativeOnInitialized();SetIsFocusable(true);
     auto Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(); WidgetTree->RootWidget = Canvas;
-    auto Border = WidgetTree->ConstructWidget<UBorder>(); Border->SetBrushColor(FLinearColor(.007f,.009f,.012f,.94f)); Border->SetPadding(FMargin(22));
-    auto MenuSlot = Canvas->AddChildToCanvas(Border); MenuSlot->SetPosition(FVector2D(24, 24)); MenuSlot->SetSize(FVector2D(550, 650));
-    auto Scroll = WidgetTree->ConstructWidget<UScrollBox>(); Border->SetContent(Scroll);
-    Menu = WidgetTree->ConstructWidget<UVerticalBox>(); Scroll->AddChild(Menu);
-    Menu->AddChild(Text(WidgetTree, TEXT("P E R S O N A"), 30));
-    Menu->AddChild(Text(WidgetTree, TEXT("PERSONA 0.11.0"), 12));
-    Status = Text(WidgetTree, TEXT(""), 14); Status->SetAutoWrapText(true); Menu->AddChild(Status);
-    Menu->AddChild(Text(WidgetTree,TEXT("АДМИНИСТРАТОР / ` — закрыть"),18));
-    Menu->AddChild(Text(WidgetTree,TEXT("ПРЕДМЕТЫ"),16));
-    ItemSearch=WidgetTree->ConstructWidget<UEditableTextBox>();ItemSearch->SetHintText(FText::FromString(TEXT("Найти предмет")));Menu->AddChild(ItemSearch);
-    ItemSearch->OnTextChanged.AddDynamic(this,&ThisClass::SearchItems);
-    ItemList=WidgetTree->ConstructWidget<UComboBoxString>();Menu->AddChild(ItemList);
-    ItemQuantity=WidgetTree->ConstructWidget<USpinBox>();ItemQuantity->SetMinValue(1);ItemQuantity->SetMaxValue(999);ItemQuantity->SetDelta(1);ItemQuantity->SetMinFractionalDigits(0);ItemQuantity->SetMaxFractionalDigits(0);ItemQuantity->SetValue(1);Menu->AddChild(ItemQuantity);
-    AddButton(Menu,TEXT("Выдать выбранный предмет"))->OnClicked.AddDynamic(this,&ThisClass::GiveItem);
-    AddButton(Menu,TEXT("Выдать патроны для выбранного оружия"))->OnClicked.AddDynamic(this,&ThisClass::GiveAmmo);
-    AddButton(Menu,TEXT("Режим: кооператив / 2 × 2"))->OnClicked.AddDynamic(this,&ThisClass::Mode);
-    AddButton(Menu,TEXT("Перейти: испытательный зал / хаб"))->OnClicked.AddDynamic(this,&ThisClass::Travel);
-    AddButton(Menu,TEXT("Создать 1 NPC"))->OnClicked.AddDynamic(this,&ThisClass::NPC1);
-    AddButton(Menu,TEXT("Создать 10 NPC"))->OnClicked.AddDynamic(this,&ThisClass::NPC10);
-    AddButton(Menu,TEXT("Создать 30 NPC"))->OnClicked.AddDynamic(this,&ThisClass::NPC30);
-    AddButton(Menu,TEXT("Получить урон / восстановиться"))->OnClicked.AddDynamic(this,&ThisClass::Damage);
-    AddButton(Menu,TEXT("Сытость +25"))->OnClicked.AddDynamic(this,&ThisClass::Food);
-    Menu->AddChild(Text(WidgetTree,TEXT("КОНСОЛЬ / ↑↓ — история"),16));
-    ConsoleOutput=Text(WidgetTree,TEXT(""),12);ConsoleOutput->SetAutoWrapText(true);Menu->AddChild(ConsoleOutput);
-    ConsoleInput=WidgetTree->ConstructWidget<UEditableTextBox>();ConsoleInput->SetHintText(FText::FromString(TEXT("Команда · Enter")));ConsoleInput->OnTextCommitted.AddDynamic(this,&ThisClass::CommitConsole);Menu->AddChild(ConsoleInput);
-    AddButton(Menu,TEXT("Выполнить команду"))->OnClicked.AddDynamic(this,&ThisClass::RunConsole);
-    SearchItems(FText::GetEmpty());
-    Vitals = Text(WidgetTree, TEXT(""), 16); auto VS = Canvas->AddChildToCanvas(Vitals); VS->SetAnchors(FAnchors(0,1)); VS->SetPosition(FVector2D(30,-60)); VS->SetAutoSize(true);
+    VehicleHitRegion=WidgetTree->ConstructWidget<UBorder>();VehicleHitRegion->SetBrushColor(FLinearColor::Transparent);VehicleHitRegion->SetVisibility(ESlateVisibility::Collapsed);auto DriveHit=Canvas->AddChildToCanvas(VehicleHitRegion);DriveHit->SetAnchors(FAnchors(1,1));DriveHit->SetPosition(FVector2D(-320,-385));DriveHit->SetSize(FVector2D(290,340));DriveHit->SetZOrder(40);
+    BuildAdmin(Canvas);
+    Vitals = Text(WidgetTree, TEXT(""), 16); auto VS = Canvas->AddChildToCanvas(Vitals); VS->SetAnchors(FAnchors(0,1)); VS->SetPosition(FVector2D(30,-110)); VS->SetAutoSize(true);
     Prompt = Text(WidgetTree, TEXT("+"), 16); auto PS = Canvas->AddChildToCanvas(Prompt); PS->SetAnchors(FAnchors(.5f,.5f)); PS->SetAlignment(FVector2D(.5f,.5f)); PS->SetAutoSize(true);
     Feedback=Text(WidgetTree,TEXT(""),14); auto FS=Canvas->AddChildToCanvas(Feedback);
     FS->SetAnchors(FAnchors(.5f,.56f)); FS->SetAlignment(FVector2D(.5f,.5f)); FS->SetAutoSize(true);
     auto Hotbar = WidgetTree->ConstructWidget<UHorizontalBox>();
     auto HS = Canvas->AddChildToCanvas(Hotbar); HS->SetAnchors(FAnchors(.5f,1));
     HS->SetAlignment(FVector2D(.5f,1)); HS->SetPosition(FVector2D(0,-24)); HS->SetAutoSize(true);
-    for (int32 I=0; I<3; ++I)
+    for (int32 I=0; I<PersonaInventory::SlotCount; ++I)
     {
-        auto Size = WidgetTree->ConstructWidget<USizeBox>(); Size->SetWidthOverride(148); Size->SetHeightOverride(62);
+        auto Size = WidgetTree->ConstructWidget<USizeBox>(); Size->SetWidthOverride(116); Size->SetHeightOverride(62);
         auto Cell = WidgetTree->ConstructWidget<UBorder>(); Cell->SetPadding(FMargin(10,6)); Size->SetContent(Cell);
         auto Label = Text(WidgetTree,TEXT(""),12); Label->SetAutoWrapText(true); Cell->SetContent(Label);
         Hotbar->AddChildToHorizontalBox(Size)->SetPadding(FMargin(3,0)); SlotLabels.Add(Label); SlotBorders.Add(Cell);
@@ -126,27 +120,47 @@ void UPersonaPanel::NativeOnInitialized()
     auto LootScroll=WidgetTree->ConstructWidget<UScrollBox>();
     LootBox=WidgetTree->ConstructWidget<UVerticalBox>(); LootScroll->AddChild(LootBox);
     auto LS=Canvas->AddChildToCanvas(LootScroll); LS->SetAnchors(FAnchors(.5,1)); LS->SetAlignment(FVector2D(.5,1)); LS->SetPosition(FVector2D(0,-160)); LS->SetSize(FVector2D(470,330));
-    TerminalFrame=WidgetTree->ConstructWidget<UBorder>(); TerminalFrame->SetBrushColor(FLinearColor(.007f,.009f,.012f,.98f)); TerminalFrame->SetPadding(FMargin(20));
-    auto TB=Canvas->AddChildToCanvas(TerminalFrame);TB->SetAnchors(FAnchors(.5,.5));TB->SetAlignment(FVector2D(.5,.5));TB->SetSize(FVector2D(980,650));
+    TerminalFrame=WidgetTree->ConstructWidget<UBorder>(); TerminalFrame->SetBrushColor(FLinearColor(.012f,.015f,.019f,1)); TerminalFrame->SetPadding(FMargin(24));
+    auto TB=Canvas->AddChildToCanvas(TerminalFrame);TB->SetAnchors(FAnchors(.5,.5));TB->SetAlignment(FVector2D(.5,.5));TB->SetSize(FVector2D(980,780));
     TerminalBox=WidgetTree->ConstructWidget<UVerticalBox>();TerminalFrame->SetContent(TerminalBox);
-    TerminalBox->AddChild(Text(WidgetTree,TEXT("КАТАЛОГ ИСПЫТАНИЙ"),24));
-    auto Tabs=WidgetTree->ConstructWidget<UHorizontalBox>();TerminalBox->AddChild(Tabs);
-    auto Tab=[&](const FString& Caption) { auto B=WidgetTree->ConstructWidget<UButton>();B->SetBackgroundColor(FLinearColor(.08f,.09f,.1f));B->AddChild(Text(WidgetTree,Caption,16));Tabs->AddChildToHorizontalBox(B)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));return B; };
+    TerminalBox->AddChild(TerminalText(WidgetTree,TEXT("КАТАЛОГ ИСПЫТАНИЙ"),24,true));
+    auto Intro=TerminalText(WidgetTree,TEXT("Выберите испытание или найдите нужный предмет."),14);Intro->SetColorAndOpacity(FLinearColor(.46f,.5f,.54f));
+    TerminalBox->AddChildToVerticalBox(Intro)->SetPadding(FMargin(0,6,0,18));
+    auto Tabs=WidgetTree->ConstructWidget<UHorizontalBox>();TerminalBox->AddChildToVerticalBox(Tabs)->SetPadding(FMargin(0,0,0,16));
+    auto Tab=[&](const FString& Caption) { auto B=WidgetTree->ConstructWidget<UButton>();B->SetStyle(TerminalButtonStyle());B->AddChild(TerminalText(WidgetTree,Caption,15));auto Slot=Tabs->AddChildToHorizontalBox(B);Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));Slot->SetPadding(FMargin(0,0,8,0));return B; };
     Tab(TEXT("Совместные испытания"))->OnClicked.AddDynamic(this,&ThisClass::ShowCoop);
     Tab(TEXT("Встречное испытание"))->OnClicked.AddDynamic(this,&ThisClass::ShowBattle);
     CoopBox=WidgetTree->ConstructWidget<UVerticalBox>();TerminalBox->AddChildToVerticalBox(CoopBox)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-    TrialSearch=WidgetTree->ConstructWidget<UEditableTextBox>();TrialSearch->SetHintText(FText::FromString(TEXT("Поиск испытания или предмета: вода, дробовик, шприц…")));
-    TrialSearch->OnTextChanged.AddDynamic(this,&ThisClass::SearchTrials);CoopBox->AddChild(TrialSearch);
+    auto SearchLabel=TerminalText(WidgetTree,TEXT("ПОИСК ИСПЫТАНИЯ ИЛИ ПРЕДМЕТА"),11);SearchLabel->SetColorAndOpacity(FLinearColor(.46f,.5f,.54f));
+    CoopBox->AddChildToVerticalBox(SearchLabel)->SetPadding(FMargin(0,0,0,8));
+    auto SearchRow=WidgetTree->ConstructWidget<UHorizontalBox>();CoopBox->AddChildToVerticalBox(SearchRow)->SetPadding(FMargin(0,0,0,18));
+    auto SearchSize=WidgetTree->ConstructWidget<USizeBox>();SearchSize->SetHeightOverride(46);SearchRow->AddChildToHorizontalBox(SearchSize)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    TrialSearch=WidgetTree->ConstructWidget<UEditableTextBox>();TrialSearch->SetHintText(FText::FromString(TEXT("Например: дробовик, вода, верстак")));
+    auto SearchStyle=TrialSearch->GetWidgetStyle();SearchStyle.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),16));
+    SearchStyle.SetForegroundColor(FLinearColor(.88f,.9f,.92f));SearchStyle.SetFocusedForegroundColor(FLinearColor(.95f,.96f,.97f));
+    SearchStyle.SetBackgroundColor(FLinearColor::White);SearchStyle.SetPadding(FMargin(14,10));
+    SearchStyle.SetBackgroundImageNormal(FSlateRoundedBoxBrush(FLinearColor(.032f,.039f,.047f),4.f));
+    SearchStyle.SetBackgroundImageHovered(FSlateRoundedBoxBrush(FLinearColor(.045f,.054f,.065f),4.f));
+    SearchStyle.SetBackgroundImageFocused(FSlateRoundedBoxBrush(FLinearColor(.055f,.066f,.08f),4.f));
+    TrialSearch->SetWidgetStyle(SearchStyle);SearchSize->SetContent(TrialSearch);TrialSearch->OnTextChanged.AddDynamic(this,&ThisClass::SearchTrials);
+    auto WorkbenchButton=WidgetTree->ConstructWidget<UButton>();WorkbenchButton->SetStyle(TerminalButtonStyle());WorkbenchButton->AddChild(TerminalText(WidgetTree,TEXT("Предмет: Верстак"),14));
+    SearchRow->AddChildToHorizontalBox(WorkbenchButton)->SetPadding(FMargin(10,0,0,0));WorkbenchButton->OnClicked.AddDynamic(this,&ThisClass::SelectWorkbench);
+    auto History=WidgetTree->ConstructWidget<UHorizontalBox>();CoopBox->AddChildToVerticalBox(History)->SetPadding(FMargin(0,0,0,12));
+    auto Back=WidgetTree->ConstructWidget<UButton>();Back->SetStyle(TerminalButtonStyle());Back->AddChild(TerminalText(WidgetTree,TEXT("← Назад"),13));Back->OnClicked.AddDynamic(this,&ThisClass::SearchBack);History->AddChild(Back);
+    auto Clear=WidgetTree->ConstructWidget<UButton>();Clear->SetStyle(TerminalButtonStyle());Clear->AddChild(TerminalText(WidgetTree,TEXT("Все испытания"),13));Clear->OnClicked.AddDynamic(this,&ThisClass::SearchClear);History->AddChild(Clear);
+    ResourceSummary=TerminalText(WidgetTree,TEXT(""),14);ResourceSummary->SetAutoWrapText(true);CoopBox->AddChild(ResourceSummary);
     auto Columns=WidgetTree->ConstructWidget<UHorizontalBox>();CoopBox->AddChildToVerticalBox(Columns)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-    auto ListSize=WidgetTree->ConstructWidget<USizeBox>();ListSize->SetWidthOverride(240);Columns->AddChildToHorizontalBox(ListSize)->SetPadding(FMargin(0,12,18,12));
+    auto ListSize=WidgetTree->ConstructWidget<USizeBox>();ListSize->SetWidthOverride(260);Columns->AddChildToHorizontalBox(ListSize)->SetPadding(FMargin(0,0,24,14));
     auto ListScroll=WidgetTree->ConstructWidget<UScrollBox>();ListSize->SetContent(ListScroll);TrialList=WidgetTree->ConstructWidget<UVerticalBox>();ListScroll->AddChild(TrialList);
     auto CardScroll=WidgetTree->ConstructWidget<UScrollBox>();Columns->AddChildToHorizontalBox(CardScroll)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     auto Card=WidgetTree->ConstructWidget<UVerticalBox>();CardScroll->AddChild(Card);
-    Card->AddChild(Text(WidgetTree,TEXT("МОЖНО НАЙТИ И ВЫВЕЗТИ"),16));FindsRow=WidgetTree->ConstructWidget<UWrapBox>();FindsRow->SetInnerSlotPadding(FVector2D(8,8));Card->AddChild(FindsRow);
-    StartingItems=Text(WidgetTree,TEXT(""),14);StartingItems->SetAutoWrapText(true);Card->AddChild(StartingItems);
+    Card->AddChildToVerticalBox(TerminalText(WidgetTree,TEXT("МОЖНО НАЙТИ И ВЫВЕЗТИ"),12,true))->SetPadding(FMargin(0,0,0,10));FindsRow=WidgetTree->ConstructWidget<UWrapBox>();FindsRow->SetInnerSlotPadding(FVector2D(8,8));Card->AddChildToVerticalBox(FindsRow)->SetPadding(FMargin(0,0,0,12));
+    StartingItems=TerminalText(WidgetTree,TEXT(""),13);StartingItems->SetAutoWrapText(true);StartingItems->SetColorAndOpacity(FLinearColor(.46f,.5f,.54f));Card->AddChildToVerticalBox(StartingItems)->SetPadding(FMargin(0,0,0,14));
     RequirementsRow=WidgetTree->ConstructWidget<UWrapBox>();RequirementsRow->SetInnerSlotPadding(FVector2D(8,8));Card->AddChild(RequirementsRow);
-    TrialStatus=Text(WidgetTree,TEXT(""),16);TrialStatus->SetAutoWrapText(true);Card->AddChild(TrialStatus);
-    AcceptTrialButton=AddButton(CoopBox,TEXT("Принять испытание"));AcceptTrialButton->OnClicked.AddDynamic(this,&ThisClass::AcceptTrial);
+    PreparationText=TerminalText(WidgetTree,TEXT(""),15);PreparationText->SetAutoWrapText(true);Card->AddChildToVerticalBox(PreparationText)->SetPadding(FMargin(0,12,0,8));
+    PreparationLinks=WidgetTree->ConstructWidget<UWrapBox>();PreparationLinks->SetInnerSlotPadding(FVector2D(8,8));Card->AddChild(PreparationLinks);
+    TrialStatus=TerminalText(WidgetTree,TEXT(""),15);TrialStatus->SetAutoWrapText(true);Card->AddChild(TrialStatus);
+    AcceptTrialButton=AddButton(CoopBox,TEXT("Принять испытание"));AcceptTrialButton->SetStyle(TerminalButtonStyle());AcceptTrialButton->SetBackgroundColor(FLinearColor::White);AcceptTrialButton->OnClicked.AddDynamic(this,&ThisClass::AcceptTrial);
     BattleBox=WidgetTree->ConstructWidget<UVerticalBox>();TerminalBox->AddChildToVerticalBox(BattleBox)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));BattleBox->SetVisibility(ESlateVisibility::Collapsed);
     auto Rules=Text(WidgetTree,TEXT("Равные команды из двух секторов. Победители собирают трофеи и вывозят их своим лифтом. Оставленные в хабе вещи сохраняются."),16);Rules->SetAutoWrapText(true);BattleBox->AddChild(Rules);
     BattleStatus=Text(WidgetTree,TEXT(""),16);BattleStatus->SetAutoWrapText(true);BattleBox->AddChild(BattleStatus);
@@ -157,21 +171,23 @@ void UPersonaPanel::NativeOnInitialized()
     BattleAcceptButton=AddButton(BattleBox,TEXT("Принять вызов"));BattleAcceptButton->OnClicked.AddDynamic(this,&ThisClass::AcceptBattle);
     BattleReadyButton=AddButton(BattleBox,TEXT("Готов к отправлению"));BattleReadyButton->OnClicked.AddDynamic(this,&ThisClass::ReadyBattle);
     BattleCancelButton=AddButton(BattleBox,TEXT("Отменить вызов"));BattleCancelButton->OnClicked.AddDynamic(this,&ThisClass::CancelBattle);
-    AddButton(TerminalBox,TEXT("Закрыть · Tab / Esc"))->OnClicked.AddDynamic(this,&ThisClass::CloseTerminal);
+    auto Close=AddButton(TerminalBox,TEXT("Закрыть · Tab / Esc"));Close->SetStyle(TerminalButtonStyle());Close->SetBackgroundColor(FLinearColor::White);
+    CastChecked<UVerticalBoxSlot>(Close->Slot)->SetPadding(FMargin(0,8,0,0));Close->OnClicked.AddDynamic(this,&ThisClass::CloseTerminal);
     TerminalFrame->SetVisibility(ESlateVisibility::Collapsed);
-    WaveStatus=Text(WidgetTree,TEXT(""),18); auto WS=Canvas->AddChildToCanvas(WaveStatus); WS->SetPosition(FVector2D(30,28)); WS->SetAutoSize(true);
+    WaveStatus=Text(WidgetTree,TEXT(""),18);WaveStatus->SetShadowColorAndOpacity(FLinearColor(0,0,0,1));WaveStatus->SetShadowOffset(FVector2D(1,1)); auto WS=Canvas->AddChildToCanvas(WaveStatus); WS->SetPosition(FVector2D(30,28)); WS->SetAutoSize(true);
     TravelVeil=WidgetTree->ConstructWidget<UBorder>();TravelVeil->SetBrushColor(FLinearColor::Black);TravelVeil->SetVisibility(ESlateVisibility::Collapsed);
     TravelVeil->SetHorizontalAlignment(HAlign_Center);TravelVeil->SetVerticalAlignment(VAlign_Center);TravelStatus=Text(WidgetTree,TEXT(""),20);TravelStatus->SetJustification(ETextJustify::Center);TravelVeil->SetContent(TravelStatus);
     auto VeilSlot=Canvas->AddChildToCanvas(TravelVeil);VeilSlot->SetAnchors(FAnchors(0,0,1,1));VeilSlot->SetOffsets(FMargin(0));VeilSlot->SetZOrder(100);
 }
 void UPersonaPanel::SetPanelOpen(bool Open)
 {
-    if (Menu && Menu->GetParent() && Menu->GetParent()->GetParent()) Menu->GetParent()->GetParent()->SetVisibility(Open ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    if(AdminFrame) AdminFrame->SetVisibility(Open ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 int32 UPersonaPanel::NativePaint(const FPaintArgs& Args,const FGeometry& Geometry,const FSlateRect& CullingRect,
     FSlateWindowElementList& Elements,int32 Layer,const FWidgetStyle& Style,bool ParentEnabled) const
 {
     int32 Last=Super::NativePaint(Args,Geometry,CullingRect,Elements,Layer,Style,ParentEnabled);
+    Last=PaintVehicle(Geometry,Elements,Last+2);
     auto C=Cast<APersonaCharacter>(GetOwningPlayerPawn()); if(!C || !C->IsAlive()) return Last;
     if(GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->IsArena())
     {
@@ -180,7 +196,7 @@ int32 UPersonaPanel::NativePaint(const FPaintArgs& Args,const FGeometry& Geometr
         {
             if(*It==C || !It->IsAlive() || It->SavedTeam!=C->SavedTeam || !PC->LineOfSightTo(*It)) continue;
             FVector2D At;if(!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(PC,It->GetMesh()->GetBoneLocation(TEXT("head"))+FVector(0,0,25),At,true)) continue;
-            const auto State=It->GetPlayerState();const auto Name=State ? State->GetPlayerName() : FString(TEXT("Напарник"));
+            const auto State=It->GetPlayerState();const auto Name=State ? PersonaDisplayName(State->GetPlayerName()) : FString(TEXT("Напарник"));
             FSlateDrawElement::MakeText(Elements,Last+1,Geometry.ToPaintGeometry(FVector2D(180,24),FSlateLayoutTransform(At-FVector2D(40,0))),TEXT("◆ ")+Name,Font,ESlateDrawEffect::None,FLinearColor(.85f,.94f,1.f));
         }
         ++Last;
@@ -230,6 +246,7 @@ FReply UPersonaPanel::NativeOnPreviewKeyDown(const FGeometry& Geometry, const FK
 void UPersonaPanel::NativeTick(const FGeometry& Geometry, float Delta)
 {
     Super::NativeTick(Geometry, Delta);
+    UpdateAdmin(Geometry,Delta);if(auto Driver=Cast<APersonaCharacter>(GetOwningPlayerPawn()))VehicleHitRegion->SetVisibility(Driver->Vehicle && Driver->bGearMouseMode?ESlateVisibility::Visible:ESlateVisibility::Collapsed);
     auto PC = Cast<APersonaPlayerController>(GetOwningPlayer()); if (!PC) return;
     auto GI = Cast<UPersonaGameInstance>(GetGameInstance()); auto Online = GetGameInstance()->GetSubsystem<UPersonaOnline>();
     auto GS = GetWorld()->GetGameState<APersonaGameState>();
@@ -244,8 +261,9 @@ void UPersonaPanel::NativeTick(const FGeometry& Geometry, float Delta)
     {
         FString Signature;for(auto Trial:D->Trials) if(Trial) Signature+=Trial->GetPathName();
         if(Signature!=LastTrialSignature) { LastTrialSignature=Signature;RebuildTrials(); }
-        TrialStatus->SetText(FText::FromString(SelectedTrial.IsNone() ? TEXT("Ничего не найдено. Измените запрос.") : D->TrialDetails(SelectedTrial)));
-        AcceptTrialButton->SetIsEnabled(Battle->Phase==EPersonaBattlePhase::Idle && !D->Running() && !SelectedTrial.IsNone() && (SelectedTrial!=PersonaForest::TrialId || D->ForestWait()==0));
+        const FString Details=SelectedTrial.IsNone() ? TEXT("Ничего не найдено. Измените запрос.") : D->TrialDetails(SelectedTrial);
+        if(TrialStatus->GetText().ToString()!=Details) TrialStatus->SetText(FText::FromString(Details));
+        AcceptTrialButton->SetIsEnabled(Battle->Phase==EPersonaBattlePhase::Idle && !D->Running() && !SelectedTrial.IsNone() && (SelectedTrial!=PersonaForest::TrialId || D->ForestWait()==0) && D->FindTrial(SelectedTrial) && D->FindTrial(SelectedTrial)->bAvailable);
         WaveStatus->SetText(FText::FromString(D->Running() ? D->ScreenText() : FString()));
     }
     if(Battle->IsArena() && BS) WaveStatus->SetText(FText::FromString(TEXT("ВСТРЕЧНОЕ ИСПЫТАНИЕ\n")+BS->Status));
@@ -254,7 +272,9 @@ void UPersonaPanel::NativeTick(const FGeometry& Geometry, float Delta)
         Online && Online->IsSteam() ? TEXT("Steam") : TEXT("Local / Null"))));
     if (auto C = Cast<APersonaCharacter>(PC->GetPawn()))
     {
-        const auto A = C->GetVitals();
+        const auto A = C->GetVitals();const bool PhysicalFocus=C->CasinoTable || (C->Interaction->CasinoPanel && C->Interaction->CasinoPanel->CashierMode);
+        WaveStatus->SetVisibility(PhysicalFocus?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
+        Vitals->SetVisibility(PhysicalFocus?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
         Vitals->SetText(FText::FromString(FString::Printf(TEXT("Здоровье %03.0f    Силы %03.0f    Сытость %03.0f    Вода %03.0f"), A->GetHealth(), A->GetStamina(), A->GetHunger(), C->Water)));
         if(auto Director=APersonaTrialDirector::Get(GetWorld()); Director && Director->Run.Phase==EPersonaTrialPhase::Forest)
             WaveStatus->SetText(FText::FromString(Director->ForestStatus(C)));
@@ -262,7 +282,11 @@ void UPersonaPanel::NativeTick(const FGeometry& Geometry, float Delta)
         else Vitals->SetColorAndOpacity(FSlateColor(FLinearColor::White));
         if(C->bDryCollapse) WaveStatus->SetText(FText::FromString(TEXT("Обезвоживание. Напарник может поднять вас. Если группа погибла — E, чтобы очнуться.")));
         auto Inventory = C->Interaction;
-        Prompt->SetVisibility(C->IsAlive() && !PC->IsPanelOpen() && !Inventory->LootTarget && C->Weapon->AimAlpha<.8f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+        const auto Focus=Inventory->TraceHit();
+        FString Verb=Focus.GetActor() && Focus.GetActor()->Implements<UPersonaInteractable>()?IPersonaInteractable::Execute_InteractionLabel(Focus.GetActor()).ToString():FString();
+        for(const FString Prefix:{FString(TEXT("E — ")),FString(TEXT("E —")),FString(TEXT("E / ")),FString(TEXT("E · "))})if(Verb.StartsWith(Prefix)){Verb.RightChopInline(Prefix.Len());break;}
+        Prompt->SetText(FText::FromString(Verb.IsEmpty()?TEXT("+"):TEXT("[")+Verb+TEXT("]")));
+        Prompt->SetVisibility(!PhysicalFocus && C->IsAlive() && !PC->IsPanelOpen() && !Inventory->LootTarget && C->Weapon->AimAlpha<.8f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
         Feedback->SetText(Inventory->FeedbackUntil>GetWorld()->GetTimeSeconds() ? FText::FromString(Inventory->Feedback) : FText::GetEmpty());
         ThrowPower->SetVisibility(Inventory->bCharging && Inventory->ThrowAlpha()>0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed); ThrowPower->SetPercent(Inventory->ThrowAlpha());
         const float Now=GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
@@ -285,16 +309,17 @@ void UPersonaPanel::NativeTick(const FGeometry& Geometry, float Delta)
                     Row->Target=Inventory->LootTarget; Row->Part=Inventory->LootPart; Row->Index=I; Row->ExpectedId=R.Id; Row->SetLabel(FString::Printf(TEXT("Взять: %s ×%d"),D ? *D->DisplayName.ToString() : TEXT("Предмет"),R.Quantity)); LootBox->AddChild(Row);
                 }
                 if((*Entries).IsEmpty()) LootBox->AddChild(Text(WidgetTree,TEXT("Пусто"),14));
-                if(L->bDeposit) for(int32 I=0; I<3; ++I) if(auto P=Inventory->Slots[I])
+                if(L->bDeposit) for(int32 I=0; I<PersonaInventory::SlotCount; ++I) if(auto P=Inventory->Slots[I])
                 {
                     auto Row=CreateWidget<UPersonaLootRow>(PC); Row->Target=Inventory->LootTarget; Row->Part=Inventory->LootPart; Row->Index=I; Row->ExpectedId=P->PersistentItemId; Row->bDeposit=true; Row->SetLabel(FString::Printf(TEXT("Положить: %s ×%d"),*P->ItemName().ToString(),P->Quantity)); LootBox->AddChild(Row);
                 }
             }
         }
-        for (int32 I=0; I<3; ++I)
+        for (int32 I=0; I<PersonaInventory::SlotCount; ++I)
         {
             auto Item = Inventory->Slots.IsValidIndex(I) ? Inventory->Slots[I] : nullptr;
             const bool Selected = I == Inventory->SelectedSlot;
+            SlotBorders[I]->SetVisibility(PhysicalFocus?ESlateVisibility::Collapsed:ESlateVisibility::Visible);
             SlotBorders[I]->SetBrushColor(Selected ? FLinearColor(.22f,.23f,.24f,.9f) : FLinearColor(.025f,.028f,.03f,.85f));
             const FString Contents = Item ? FString::Printf(TEXT("%s  ×%d"),*Item->ItemName().ToString(),Item->Quantity) : TEXT("—");
             SlotLabels[I]->SetText(FText::FromString(FString::Printf(TEXT("%d %s\n%s"),I+1,Selected ? TEXT("/ В РУКАХ") : TEXT(""),*Contents)));
@@ -323,36 +348,64 @@ void UPersonaPanel::Volume(float Value) { if (auto P = Cast<APersonaPlayerContro
 
 void UPersonaTrialRow::NativeOnInitialized()
 {
-    Super::NativeOnInitialized();auto Button=WidgetTree->ConstructWidget<UButton>();WidgetTree->RootWidget=Button;
-    Button->SetBackgroundColor(FLinearColor(.08f,.09f,.09f));Label=Text(WidgetTree,TEXT(""),16);Label->SetAutoWrapText(true);Button->AddChild(Label);
-    Button->OnClicked.AddDynamic(this,&ThisClass::Choose);
+    Super::NativeOnInitialized();auto Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetMinDesiredHeight(56);WidgetTree->RootWidget=Size;
+    ChoiceButton=WidgetTree->ConstructWidget<UButton>();Size->SetContent(ChoiceButton);ChoiceButton->SetStyle(TerminalButtonStyle());
+    Label=TerminalText(WidgetTree,TEXT(""),15);Label->SetAutoWrapText(false);Label->SetWrapTextAt(218);CastChecked<UButtonSlot>(ChoiceButton->AddChild(Label))->SetHorizontalAlignment(HAlign_Left);
+    ChoiceButton->OnClicked.AddDynamic(this,&ThisClass::Choose);
 }
-void UPersonaTrialRow::Setup(UPersonaPanel* InPanel,FName Id,const FString& Value) { Panel=InPanel;TrialId=Id;Label->SetText(FText::FromString(Value)); }
+void UPersonaTrialRow::Setup(UPersonaPanel* InPanel,FName Id,const FString& Value) { Panel=InPanel;TrialId=Id;Title=Value;Label->SetText(FText::FromString(Value)); }
+void UPersonaTrialRow::SetSelected(bool Selected)
+{
+    auto Style=TerminalButtonStyle();if(Selected) Style.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.14f,.16f,.18f),4.f));
+    ChoiceButton->SetStyle(Style);Label->SetColorAndOpacity(Selected ? FLinearColor::White : FLinearColor(.68f,.72f,.76f));
+}
 void UPersonaTrialRow::Choose() { if(Panel) Panel->SelectTrial(TrialId); }
+void UPersonaPanel::SelectWorkbench() { FollowResource(TEXT("Верстак")); }
 void UPersonaPanel::SearchTrials(const FText&) { RebuildTrials(); }
-void UPersonaPanel::SelectTrial(FName Id) { SelectedTrial=Id;RebuildTrials(); }
+void UPersonaPanel::SelectTrial(FName Id)
+{
+    if(!TrialIds.Contains(Id)) return;SelectedTrial=Id;
+    for(auto Child:TrialList->GetAllChildren()) if(auto Row=Cast<UPersonaTrialRow>(Child)){Row->SetSelected(Row->TrialId==Id);if(Row->TrialId==Id)if(auto Scroll=Cast<UScrollBox>(TrialList->GetParent()))Scroll->ScrollWidgetIntoView(Row,false);}
+    RebuildFinds();if(auto D=APersonaTrialDirector::Get(GetWorld())) TrialStatus->SetText(FText::FromString(D->TrialDetails(Id)));
+}
 void UPersonaPanel::RebuildTrials()
 {
     auto D=APersonaTrialDirector::Get(GetWorld());if(!D || !TrialList) return;
-    TrialList->ClearChildren();TrialIds.Reset();
+    TArray<FName> Matching;
     const FString Query=UPersonaItemCatalog::SearchKey(TrialSearch->GetText().ToString());
     for(auto Trial:D->Trials) if(Trial)
     {
-        FString Keywords=Trial->DisplayName.ToString();
+        FString Keywords=Trial->DisplayName.ToString()+TEXT(" ")+Trial->TrialId.ToString();
+        if(auto Reward=Trial->Reward.LoadSynchronous();Reward && Reward->AssemblyPart>0)Keywords+=TEXT(" верстак workbench");
         for(const auto* Finds:{&Trial->Finds,&Trial->Requirements}) for(const auto& Find:*Finds)
-            if(auto Item=Find.Item.LoadSynchronous()) Keywords+=TEXT(" ")+Item->DisplayName.ToString();
-        if(Query.IsEmpty() || UPersonaItemCatalog::SearchKey(Keywords).Contains(Query)) TrialIds.Add(Trial->TrialId);
+            if(auto Item=Find.Item.LoadSynchronous()){Keywords+=TEXT(" ")+Item->DisplayName.ToString();if(Item->bBanknote)Keywords+=TEXT(" деньги money cash");if(Item->bDynamite)Keywords+=TEXT(" динамит dynamite");}
+        bool Source=false;
+        if(PersonaCatalog::ResourceQuery(Query))
+        {
+            for(const auto& Find:Trial->Finds)if(PersonaCatalog::Matches(Find.Item.LoadSynchronous(),Query))Source=true;
+            if(Query==TEXT("верстак") && Trial->Reward.LoadSynchronous() && Trial->Reward.LoadSynchronous()->AssemblyPart>0)Source=true;
+            if(Query==TEXT("фишки") && Trial->TrialId==TEXT("Casino"))Source=true;
+        }
+        if(Query.IsEmpty() || (PersonaCatalog::ResourceQuery(Query)?Source:UPersonaItemCatalog::SearchKey(Keywords).Contains(Query))) Matching.Add(Trial->TrialId);
     }
+    Matching.StableSort([&](FName A,FName B){return PersonaCatalog::Rank(D->FindTrial(A))<PersonaCatalog::Rank(D->FindTrial(B));});
+    const bool Changed=TrialIds!=Matching;TrialIds=MoveTemp(Matching);
     if(!TrialIds.Contains(SelectedTrial)) SelectedTrial=TrialIds.IsEmpty() ? NAME_None : TrialIds[0];
-    for(const auto& Id:TrialIds) if(auto Trial=D->FindTrial(Id))
+    if(Changed || TrialList->GetChildrenCount()!=TrialIds.Num())
     {
-        auto Row=CreateWidget<UPersonaTrialRow>(GetOwningPlayer());Row->Setup(this,Id,(Id==SelectedTrial ? TEXT("● ") : TEXT(""))+Trial->DisplayName.ToString());
-        TrialList->AddChildToVerticalBox(Row)->SetPadding(FMargin(0,0,0,8));
+        TrialList->ClearChildren();
+        for(const auto& Id:TrialIds) if(auto Trial=D->FindTrial(Id))
+        {
+            auto Row=CreateWidget<UPersonaTrialRow>(GetOwningPlayer());Row->Setup(this,Id,Trial->DisplayName.ToString());
+            TrialList->AddChildToVerticalBox(Row)->SetPadding(FMargin(0,0,0,6));
+        }
     }
+    for(auto Child:TrialList->GetAllChildren()) if(auto Row=Cast<UPersonaTrialRow>(Child)) Row->SetSelected(Row->TrialId==SelectedTrial);
     RebuildFinds();
 }
 void UPersonaPanel::RebuildFinds()
 {
+    RebuildPreparation();
     FindsRow->ClearChildren();RequirementsRow->ClearChildren();StartingItems->SetText(FText::GetEmpty());
     auto D=APersonaTrialDirector::Get(GetWorld());auto Trial=D ? D->FindTrial(SelectedTrial) : nullptr;if(!Trial) return;
     auto Add=[&](UWrapBox* Row,const FPersonaTrialFind& Find,bool Required)
@@ -361,15 +414,20 @@ void UPersonaPanel::RebuildFinds()
         auto Box=WidgetTree->ConstructWidget<USizeBox>();Box->SetWidthOverride(68);Box->SetHeightOverride(68);
         auto Border=WidgetTree->ConstructWidget<UBorder>();Border->SetPadding(FMargin(4));Border->SetBrushColor(FLinearColor(.12f,.13f,.13f));Box->SetContent(Border);
         if(Item->Icon) { auto Icon=WidgetTree->ConstructWidget<UImage>();Icon->SetBrushFromTexture(Item->Icon);Border->SetContent(Icon); }
-        else Border->SetContent(Text(WidgetTree,Item->DisplayName.ToString(),12));
+        else
+        {
+            auto Name=TerminalText(WidgetTree,Item->DisplayName.ToString(),10);Name->SetAutoWrapText(false);Name->SetWrapTextAt(60);Name->SetJustification(ETextJustify::Center);
+            Border->SetClipping(EWidgetClipping::ClipToBounds);Border->SetVerticalAlignment(VAlign_Center);Border->SetContent(Name);
+        }
         FString Tip=Item->DisplayName.ToString()+(Required ? TEXT("\nТребуется для входа.") : TEXT(""));
+        if(!Find.Source.IsEmpty())Tip+=TEXT("\n")+Find.Source.ToString();
         const FString Props=UPersonaItemCatalog::Properties(*Item);if(!Props.IsEmpty()) Tip+=TEXT("\n")+Props;
         Box->SetToolTipText(FText::FromString(Tip));Row->AddChildToWrapBox(Box);
     };
     for(const auto& Find:Trial->Finds) Add(FindsRow,Find,false);
     for(const auto& Find:Trial->Requirements) Add(RequirementsRow,Find,true);
     if(SelectedTrial==PersonaForest::TrialId) StartingItems->SetText(FText::FromString(TEXT("Стартовое снаряжение: бумажная карта вылазки.\nОбязательных предметов для входа нет.")));
-    else if(Trial->Requirements.IsEmpty()) StartingItems->SetText(FText::FromString(TEXT("Обязательных предметов для входа нет.")));
+    else if(Trial->Requirements.IsEmpty()) StartingItems->SetText(FText::FromString(TEXT("Отправление доступно. Подготовка и способы получения показаны выше.")));
 }
 void UPersonaPanel::SearchItems(const FText& Value)
 {
@@ -379,15 +437,16 @@ void UPersonaPanel::SearchItems(const FText& Value)
         { ItemPaths.Add(Ref.ToSoftObjectPath().ToString());ItemList->AddOption(Item->DisplayName.ToString()); }
     if(!ItemPaths.IsEmpty()) ItemList->SetSelectedIndex(0);
 }
+void UPersonaPanel::AbortHeist(){if(auto PC=Cast<APersonaPlayerController>(GetOwningPlayer()))PC->ServerAbortHeist();}
 void UPersonaPanel::GiveItem()
 {
-    const int32 Index=ItemList->GetSelectedIndex();if(ItemPaths.IsValidIndex(Index)) if(auto PC=Cast<APersonaPlayerController>(GetOwningPlayer())) PC->ServerGiveItem(ItemPaths[Index],FMath::RoundToInt(ItemQuantity->GetValue()));
+    const int32 Index=ItemList->GetSelectedIndex();if(ItemPaths.IsValidIndex(Index)) if(auto PC=Cast<APersonaPlayerController>(GetOwningPlayer())) PC->ServerAdminAction(TEXT("give"),ItemPaths[Index],FMath::RoundToInt(ItemQuantity->GetValue()),AdminPlayerId());
 }
 void UPersonaPanel::GiveAmmo()
 {
     const int32 Index=ItemList->GetSelectedIndex();if(!ItemPaths.IsValidIndex(Index)) return;
     auto Catalog=UPersonaItemCatalog::Get();auto Item=Catalog ? Catalog->Find(ItemPaths[Index]) : nullptr;
-    if(Item && !Item->Ammunition.IsNull()) if(auto PC=Cast<APersonaPlayerController>(GetOwningPlayer())) PC->ServerGiveItem(Item->Ammunition.ToSoftObjectPath().ToString(),FMath::RoundToInt(ItemQuantity->GetValue()));
+    if(Item && !Item->Ammunition.IsNull()) if(auto PC=Cast<APersonaPlayerController>(GetOwningPlayer())) PC->ServerAdminAction(TEXT("give"),Item->Ammunition.ToSoftObjectPath().ToString(),FMath::RoundToInt(ItemQuantity->GetValue()),AdminPlayerId());
 }
 void UPersonaPanel::CommitConsole(const FText&,ETextCommit::Type Method) { if(Method==ETextCommit::OnEnter) RunConsole(); }
 void UPersonaPanel::RunConsole()
@@ -443,8 +502,8 @@ int32 UPersonaPanel::DrawFieldMap(const APersonaTrialDirector& D,const APersonaC
     const FVector2D Size=G.GetLocalSize(), Sheet(Size.X*.66,Size.Y*.66);
     const FVector2D Corner((Size.X-Sheet.X)*.5,Size.Y*.21);
     const auto Brush=FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
-    auto Box=[&](FVector2D XY,FVector2D Ext,FLinearColor Ink,int Z=0)
-    { FSlateDrawElement::MakeBox(List,Layer+Z,G.ToPaintGeometry(Ext,FSlateLayoutTransform(XY)),Brush,ESlateDrawEffect::None,Ink); };
+    auto Box=[&](FVector2D XY,FVector2D Ext,FLinearColor MapFillColor,int Z=0)
+    { FSlateDrawElement::MakeBox(List,Layer+Z,G.ToPaintGeometry(Ext,FSlateLayoutTransform(XY)),Brush,ESlateDrawEffect::None,MapFillColor); };
     auto Label=[&](FVector2D XY,const FString& S,int Pt)
     { FSlateDrawElement::MakeText(List,Layer+5,G.ToPaintGeometry(FVector2D(Sheet.X,35),FSlateLayoutTransform(XY)),S,FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),Pt),ESlateDrawEffect::None,FLinearColor(.09f,.085f,.06f)); };
     Box(Corner+FVector2D(6,9),Sheet,FLinearColor(0,0,0,.65f));Box(Corner,Sheet,FLinearColor(.68f,.64f,.52f),1);

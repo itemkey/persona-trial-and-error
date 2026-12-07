@@ -1,4 +1,4 @@
-#include "PersonaSurvival.h"
+﻿#include "PersonaSurvival.h"
 #include "PersonaBattle.h"
 #include "PersonaAI.h"
 #include "PersonaAttributes.h"
@@ -10,6 +10,7 @@
 #include "PersonaSave.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -357,41 +358,23 @@ void APersonaTrialDirector::UpdateCabin(const FVector& Position,bool Moving)
         if(!LocalFlag.IsValid()) for(TActorIterator<APersonaForestFlag> It(GetWorld());It;++It) { LocalFlag=*It; break; }
         Closed=!LocalFlag.IsValid() || (Run.Forest.Generation>0 && !NorthWorld);
     }
-    if(!Forest && !Battle && Cabin.IsEmpty()) return;
     if(Cabin.IsEmpty())
     {
-        auto Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
-        auto Steel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Persona/North/M_rail.M_rail"));
-        auto Part=[&](USceneComponent* Parent,FVector Offset,FVector Dimensions)
-        {
-            auto M=NewObject<UStaticMeshComponent>(this);M->SetupAttachment(Parent);
-            M->SetStaticMesh(Cube);M->SetMaterial(0,Steel);M->SetRelativeLocation(Offset);M->SetRelativeScale3D(Dimensions/100.);
-            M->SetCollisionProfileName(TEXT("BlockAll"));M->SetCanEverAffectNavigation(false);M->SetCastShadow(false);
-            M->RegisterComponent();return M;
-        };
-        auto Base=Platform->GetRootComponent();
-        // Four retracting shutters. No permanent cabin walls are added to the hub.
-        for(int S:{-1,1}) Cabin.Add(Part(Base,FVector(S*325,0,145),FVector(14,665,330)));
-        for(int S:{-1,1}) Cabin.Add(Part(Base,FVector(0,S*325,145),FVector(665,14,330)));
-        Cabin.Add(Part(Base,FVector(0,0,318),FVector(665,665,14)));
-        const float Top=LiftTop.Z-8,Bottom=LiftBottom.Z+330,Depth=Top-Bottom;
-        const FVector Mid=FVector(LiftTop.X,LiftTop.Y,(Top+Bottom)*.5f);
-        for(int S:{-1,1})
-        {
-            Shaft.Add(Part(GetRootComponent(),GetActorTransform().InverseTransformPosition(Mid+FVector(365*S,0,0)),FVector(20,752,Depth)));
-            Shaft.Add(Part(GetRootComponent(),GetActorTransform().InverseTransformPosition(Mid+FVector(0,365*S,0)),FVector(752,20,Depth)));
-        }
+        auto Shell=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Persona/Casino/Meshes/SM_LiftTransit.SM_LiftTransit"));
+        if(!Shell)return;auto M=NewObject<UStaticMeshComponent>(this);M->SetupAttachment(Platform->GetRootComponent());M->SetStaticMesh(Shell);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetCanEverAffectNavigation(false);M->RegisterComponent();Cabin.Add(M);
+        auto Lamp=NewObject<UPointLightComponent>(this,TEXT("TransitLamp"));CabinLight=Lamp;Lamp->SetMobility(EComponentMobility::Movable);Lamp->SetupAttachment(Platform->GetRootComponent());Lamp->SetRelativeLocation(FVector(0,0,380));Lamp->SetIntensityUnits(ELightUnits::Lumens);
+        // Master fixture's unreal_lumens: compensated for PERSONA's fixed scene exposure.
+        Lamp->SetIntensity(300000);Lamp->SetAttenuationRadius(650);Lamp->SetCastShadows(true);Lamp->RegisterComponent();
     }
+    Closed|=Moving;
+
     DoorOpening=FMath::FInterpConstantTo(DoorOpening,Closed ? 0.f : 1.f,GetWorld()->GetDeltaSeconds(),1.f/.6f);
-    for(auto M:Shaft) { M->SetVisibility(Forest && Running()); M->SetCollisionEnabled(Forest && Running() ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); }
-    for(int I=0;I<Cabin.Num();++I)
+    if(CabinLight)CabinLight->SetVisibility(Closed || DoorOpening<.999f);
+    for(auto M:Shaft){M->SetVisibility(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);}
+    for(auto M:Cabin)
     {
-        auto M=Cabin[I];const bool Visible=DoorOpening<.999f;
-        M->SetVisibility(Visible);M->SetCollisionEnabled(Visible ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
-        if(I<4)
-        {
-            const float Height=330*(1-DoorOpening);auto P=M->GetRelativeLocation();P.Z=310-Height*.5f;M->SetRelativeLocation(P);
-            auto Scale=M->GetRelativeScale3D();Scale.Z=FMath::Max(.001f,Height/100);M->SetRelativeScale3D(Scale);
-        }
+        M->SetVisibility(Closed || DoorOpening<.999f);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        // The entire enclosure shares the platform transform, never a second passenger offset.
+        M->SetRelativeLocation(FVector::ZeroVector);
     }
 }

@@ -1,4 +1,6 @@
 #include "PersonaInteraction.h"
+#include "PersonaHeists.h"
+#include "PersonaProgression.h"
 #include "PersonaBattle.h"
 #include "PersonaBattleArena.h"
 #include "PersonaCharacter.h"
@@ -12,6 +14,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
 #include "Perception/AISense_Hearing.h"
 #include "Net/UnrealNetwork.h"
@@ -26,7 +29,7 @@ bool VisibleLootPoint(UWorld* World,const FVector& Eye,const FVector& Point,AAct
 }
 }
 
-UPersonaInteraction::UPersonaInteraction() { SetIsReplicatedByDefault(true); Slots.SetNum(3); PrimaryComponentTick.bCanEverTick=true; }
+UPersonaInteraction::UPersonaInteraction() { SetIsReplicatedByDefault(true); Slots.SetNum(PersonaInventory::SlotCount); PrimaryComponentTick.bCanEverTick=true; }
 void UPersonaInteraction::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -41,6 +44,15 @@ FHitResult UPersonaInteraction::TraceHit() const
     for(auto Item:Slots) if(Item) Query.AddIgnoredActor(Item);
     if(bCarryingFlag) for(TActorIterator<APersonaForestFlag> It(GetWorld()); It; ++It) Query.AddIgnoredActor(*It);
     GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Rotation.Vector()*Reach,ECC_Visibility,Query);
+    // Living characters normally ignore the interaction channel. Employees
+    // need a precise visible capsule target on both server and client.
+    for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
+        if(It->IsAlive() && It->PersistentId.Contains(TEXT("_heist_Employee")))
+        {
+            FHitResult Candidate;
+            if(It->GetCapsuleComponent()->SweepComponent(Candidate,Start,Start+Rotation.Vector()*Reach,FQuat::Identity,FCollisionShape::MakeSphere(5)) &&
+                Candidate.Distance<=(Hit.bBlockingHit?Hit.Distance:Reach) && VisibleLootPoint(GetWorld(),Start,Candidate.ImpactPoint,*It,Query))Hit=Candidate;
+        }
     // Precise interaction still wins for doors, items and directly aimed bodies.
     if(Hit.GetActor() && Hit.GetActor()->Implements<UPersonaInteractable>()) return Hit;
     float BestDistance=TNumericLimits<float>::Max();
@@ -64,6 +76,8 @@ AActor* UPersonaInteraction::TraceTarget() const { return TraceHit().GetActor();
 void UPersonaInteraction::TryInteract()
 {
     if(LootTarget) { CloseLoot(); return; }
+    if(auto C=Cast<APersonaCharacter>(GetOwner());C && C->Vehicle && TraceTarget()!=C->Vehicle){C->ServerVehicleAction(TEXT("exit"));return;}
+    if(auto P=APersonaProgression::Get(GetWorld()); P && P->Installed && TraceTarget()==P && TryBuild()) return;
     const auto Hit=TraceHit(); auto Hub=Cast<APersonaHubObject>(Hit.GetActor());
     ServerInteract(Hit.GetActor(),Hub ? Hub->HitPart(Hit.GetComponent()) : NAME_None);
 }
@@ -89,7 +103,7 @@ void UPersonaInteraction::ServerInteract_Implementation(AActor* Target,FName Par
 void UPersonaInteraction::ServerRelease_Implementation(bool Throw)
 {
     auto C = Cast<APersonaCharacter>(GetOwner());
-    if (!C || !C->IsAlive() || C->bTransit) return;
+    if (!C || !C->IsAlive() || C->bTransit || C->Vehicle || C->CasinoTable || C->CasinoCashier) return;
     if (bCarryingFlag) { if(auto D=APersonaTrialDirector::Get(GetWorld())) D->LeaveFlag(C); }
     else ReleaseHeld(Throw);
 }
@@ -99,13 +113,13 @@ void UPersonaInteraction::ClientFeedback_Implementation(const FString& Message) 
 void UPersonaInteraction::ServerSelectSlot_Implementation(int32 Slot)
 {
     auto C = Cast<APersonaCharacter>(GetOwner());
-    if (!C || !C->IsAlive() || bCarryingFlag || !Slots.IsValidIndex(Slot)) return;
+    if (!C || !C->IsAlive() || C->Vehicle || C->CasinoTable || C->CasinoCashier || bCarryingFlag || !Slots.IsValidIndex(Slot)) return;
     ServerChargeStart=-1; ServerChargedItem.Reset(); C->Weapon->Cancel(); SelectedSlot = Slot; RefreshEquipped();
 }
 void UPersonaInteraction::RefreshEquipped()
 {
     Held = !bCarryingFlag && Slots.IsValidIndex(SelectedSlot) ? Slots[SelectedSlot] : nullptr;
-    for (auto Item : Slots) if (Item) { Item->bStowed = Item != Held; Item->OnRep_Holder(); Item->ForceNetUpdate(); }
+    for (auto Item : Slots) if (Item) { auto C=Cast<APersonaCharacter>(GetOwner());Item->bStowed = Item != Held || (C && (C->CasinoTable || C->CasinoCashier)); Item->OnRep_Holder(); Item->ForceNetUpdate(); }
     GetOwner()->ForceNetUpdate();
 }
 void UPersonaInteraction::Remove(APersonaProp* Item)
@@ -169,6 +183,7 @@ APersonaProp::APersonaProp()
 }
 void APersonaProp::BeginPlay()
 {
+    if(HasAuthority()) if(auto D=APersonaTrialDirector::Get(GetWorld());D && D->Running() && (D->Run.TrialId==TEXT("Construction") || D->Run.TrialId==TEXT("Casino")) && FVector::DistSquared(GetActorLocation(),D->LiftBottom+FVector(0,0,700))<FMath::Square(8000.f)) TrialRun=D->Run.Id;
     Super::BeginPlay(); Mesh->SetIsReplicated(false); if (PersistentItemId.IsEmpty()) PersistentItemId = GetName();
     if (HasAuthority()) Quantity = FMath::Clamp(Quantity,1,StackLimit());
     OnRep_Item(); OnRep_Holder();
@@ -281,6 +296,7 @@ void APersonaProp::GuardPhysicsSweep()
 void APersonaProp::Release(bool Throw)
 {
     if (!HasAuthority() || !Holder) return;
+    if(auto D=APersonaTrialDirector::Get(GetWorld());D && D->InRun(Holder) && D->Run.Lift!=EPersonaLiftPhase::Hub && (D->Run.TrialId==TEXT("Construction") || D->Run.TrialId==TEXT("Casino") || APersonaHeistDirector::IsHeist(D->Run.TrialId))) TrialRun=D->Run.Id;
     APersonaCharacter* Previous = Holder; const FVector Direction = Previous->GetBaseAimRotation().Vector();
     const FTransform Carry = Previous->GetCarryTransform();
     FTransform Safe;
@@ -386,7 +402,7 @@ void UPersonaInteraction::UseConsumable(APersonaProp* Expected)
 void UPersonaInteraction::BeginDrop()
 {
     if (bCarryingFlag) { ServerRelease(false); return; }
-    auto C=Cast<APersonaCharacter>(GetOwner()); if (!Held || LootTarget || !C || !C->IsAlive() || C->bTransit) return;
+    auto C=Cast<APersonaCharacter>(GetOwner()); if (!Held || LootTarget || !C || !C->IsAlive() || C->bTransit || C->Vehicle || C->CasinoTable || C->CasinoCashier) return;
     FTransform Placement; bool Valid=false;
     if(FindCookwarePlacement(Placement,Valid)) { CancelActions(); ServerPlaceCookware(Held); return; }
     bCharging=true; ChargeStart=GetWorld()->GetTimeSeconds(); ChargedItem=Held; ServerCharge(true);
@@ -402,8 +418,8 @@ void UPersonaInteraction::CancelActions()
 void UPersonaInteraction::ServerCharge_Implementation(bool Begin,bool Cancel)
 {
     auto C=Cast<APersonaCharacter>(GetOwner());
-    if (Begin) { if (C && C->IsAlive() && !C->bTransit && Held) { ServerChargeStart=GetWorld()->GetTimeSeconds(); ServerChargedItem=Held; C->Weapon->Cancel(); } return; }
-    if (!Cancel && C && C->IsAlive() && !C->bTransit && Held && ServerChargedItem==Held && ServerChargeStart>=0)
+    if (Begin) { if (C && C->IsAlive() && !C->bTransit && !C->Vehicle && Held) { ServerChargeStart=GetWorld()->GetTimeSeconds(); ServerChargedItem=Held; C->Weapon->Cancel(); } return; }
+    if (!Cancel && C && C->IsAlive() && !C->bTransit && !C->Vehicle && Held && ServerChargedItem==Held && ServerChargeStart>=0)
     {
         const float Duration=GetWorld()->GetTimeSeconds()-ServerChargeStart;
         Held->ThrowImpulse=FMath::Lerp(200.f,1000.f,FMath::Clamp((Duration-.2f),0.f,1.f));

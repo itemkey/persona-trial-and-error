@@ -1,5 +1,5 @@
-"""Blender background: export derived meshes without saving the source .blend.
-Blender --background --disable-autoexec blender/persona_01.blend --python Scripts/export_items.py
+﻿"""Blender background: export derived meshes without saving the source .blend.
+Blender --background --disable-autoexec E:/creativity/persona/blender_project/persona_01.blend --python Scripts/export_items.py
 """
 import bpy, json, hashlib, re, math
 from pathlib import Path
@@ -10,15 +10,23 @@ OUT = ROOT/'SourceArt'/'Items'
 OUT.mkdir(parents=True, exist_ok=True)
 source = Path(bpy.data.filepath)
 before = hashlib.sha256(source.read_bytes()).hexdigest()
+import sys
+sys.path.insert(0,str(ROOT/'Scripts'))
+from persona_paths import require_master
+require_master();export_scene=bpy.data.scenes['00 | PERSONA']
+def enable(l,inside=False):
+    own=l.name in {'shotgun','ammo_12ga_buckshot','11 | Техническое'};sub=[enable(c,inside or own) for c in l.children];l.exclude=not(inside or own or any(sub));return inside or own or any(sub)
+enable(bpy.context.view_layer.layer_collection);bpy.context.view_layer.update()
+
 deps = bpy.context.evaluated_depsgraph_get()
 gun = bpy.data.objects['Shotgun_ROOT']
 points = [gun.matrix_world.inverted() @ o.matrix_world @ Vector(p)
           for o in gun.children_recursive if o.type == 'MESH' for p in o.bound_box]
 scale = 100.0/(max(p.y for p in points)-min(p.y for p in points))
-manifest = {'source':str(source.relative_to(ROOT)), 'source_sha256':before,
+manifest = {'source':str(source), 'source_sha256':before,
             'centimetres_per_source_unit':scale, 'items':{}, 'materials':{}}
 collection = bpy.data.collections.new('PERSONA_ITEM_EXPORT')
-bpy.context.scene.collection.children.link(collection)
+bpy.data.collections['11 | Техническое'].children.link(collection)
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=.01
 exports=[]

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
 #include "Components/ActorComponent.h"
@@ -31,6 +31,11 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector RightGrip = FVector(0,10,0);
     UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bShotgun = false;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bStoveCookware = false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 AssemblyPart=0;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bBanknote=false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bDynamite=false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bCasinoChip=false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FName> CatalogTags;
     UPROPERTY(EditAnywhere) TObjectPtr<class UMaterialInterface> PlacementMaterial;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMesh> PumpMesh;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMesh> BoltMesh;
@@ -91,6 +96,22 @@ public:
     bool FindCookwarePlacement(FTransform& Transform, bool& Valid) const;
     UFUNCTION(Server, Reliable) void ServerPlaceCookware(APersonaProp* ExpectedItem);
     UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> PlacementPreview;
+    float BuildYaw=0;
+    bool bRotateBuild=false;
+    bool TryBuild();
+    UFUNCTION(Server,Reliable) void ServerBuild(float Yaw);
+    UFUNCTION(Server,Reliable) void ServerCasino(const FString& Id,int32 Step,const FString& Action,int32 Value);
+    UFUNCTION(Server,Reliable) void ServerTableAction(class APersonaCasinoTable* Table,const FString& Hand,int32 Revision,int64 Request,const FString& Action,int32 Amount=0);
+    UFUNCTION(Server,Reliable) void ServerTablePeek(class APersonaCasinoTable* Table,bool Show);
+    UFUNCTION(Server,Unreliable) void ServerTableDuelAim(class APersonaCasinoTable* Table,FVector_NetQuantizeNormal Direction);
+    UFUNCTION(Server,Reliable) void ServerTableDuelFire(class APersonaCasinoTable* Table,const FString& Hand,int32 Revision,int64 Request,FVector_NetQuantizeNormal Direction);
+    UFUNCTION(Server,Reliable) void ServerTableDrop(class APersonaCasinoTable* Table,const FString& Hand,int32 Revision,int64 Request,FName Role,int32 Value,int32 Amount,FVector_NetQuantize Position);
+    UFUNCTION(Server,Unreliable) void ServerTableGrip(class APersonaCasinoTable* Table,class APersonaCasinoPiece* Piece,FVector_NetQuantize Position,int32 Amount,int64 Epoch);
+    UFUNCTION(Server,Reliable) void ServerCashierDrop(class APersonaCasinoCashier* Cashier,int32 Revision,int64 Request,FName TenderKind,int32 Amount,FVector_NetQuantize Point);
+    UFUNCTION(Server,Unreliable) void ServerCashierGrip(class APersonaCasinoCashier* Cashier,class APersonaCasinoPiece* Piece,FVector_NetQuantize Position,int32 Amount,int64 Epoch);
+    UFUNCTION(Server,Reliable) void ServerCashierRelease(class APersonaCasinoCashier* Cashier);
+    UFUNCTION(Client,Reliable) void ClientCasino(const FString& Id,int32 Step,const FString& Text,const TArray<FString>& Actions);
+    UPROPERTY() TObjectPtr<class UPersonaCasinoPanel> CasinoPanel;
     void EndDrop();
     void CancelActions();
     float ThrowAlpha() const;
@@ -159,6 +180,7 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> WorldBolt;
     // Stable identity also covers actors spawned by dropping/restoring inventory.
     UPROPERTY(Replicated) FString PersistentItemId;
+    UPROPERTY() FString TrialRun;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMeshComponent> Mesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> OwnerViewMesh;
     // Contact positions in centimetres, relative to the unscaled carry frame.

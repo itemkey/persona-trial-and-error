@@ -24,3 +24,12 @@ public:
     static FString SearchKey(FString Text);
     static FString Properties(const UPersonaItemDefinition& Item);
 };
+
+class UPersonaItemDefinition;
+class UPersonaTrialDefinition;
+namespace PersonaCatalog
+{
+    int32 Rank(const UPersonaTrialDefinition* Trial);
+    bool ResourceQuery(const FString& Query);
+    bool Matches(const UPersonaItemDefinition* Item,const FString& Query);
+}

@@ -1,4 +1,6 @@
-#include "PersonaHub.h"
+﻿#include "PersonaHub.h"
+#include "PersonaHeists.h"
+#include "PersonaProgression.h"
 #include "PersonaFramework.h"
 #include "PersonaBattle.h"
 #include "PersonaCharacter.h"
@@ -71,12 +73,20 @@ void APersonaHubObject::Configure(UPersonaHubAsset* Asset)
     }
     PartAlphas.SetNumZeroed(MovingParts.Num()); InitializeCompartments();
 }
-void APersonaHubObject::BeginPlay() { Super::BeginPlay(); Configure(Definition); if(PersistentId.IsEmpty()) PersistentId=GetName(); }
+void APersonaHubObject::BeginPlay()
+{
+    Super::BeginPlay(); Configure(Definition); if(PersistentId.IsEmpty()) PersistentId=GetName();
+    if(bLiftMounted) { LiftMountTransform=GetActorTransform(); SetReplicateMovement(false); }
+}
 void APersonaHubObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 { Super::GetLifetimeReplicatedProps(OutLifetimeProps); DOREPLIFETIME(APersonaHubObject,bOpen); DOREPLIFETIME(APersonaHubObject,bPowered); DOREPLIFETIME(APersonaHubObject,Message); DOREPLIFETIME(APersonaHubObject,Definition); DOREPLIFETIME(APersonaHubObject,PersistentId); }
 void APersonaHubObject::Tick(float Delta)
 {
     Super::Tick(Delta); if(!Definition) return;
+    if(bLiftMounted && !GetAttachParentActor())
+        for(TActorIterator<APersonaHubObject> It(GetWorld());It;++It)
+            if(It->bSeparateLiftControls && It->Definition && It->Definition->Kind==EPersonaHubKind::Lift)
+            { AttachToActor(*It,FAttachmentTransformRules::KeepRelativeTransform); SetActorRelativeTransform(LiftMountTransform); break; }
     OpenAlpha=FMath::FInterpConstantTo(OpenAlpha,bOpen ? 1.f : 0.f,Delta,Definition->Kind==EPersonaHubKind::Gate ? .5f : 1.8f);
     if(HasAuthority() && HasCompartments())
     {
@@ -114,7 +124,10 @@ void APersonaHubObject::Tick(float Delta)
     if(!bPowered && Audio->IsPlaying()) Audio->Stop();
 }
 FText APersonaHubObject::InteractionLabel_Implementation() const
-{ return Definition ? FText::FromString(TEXT("E — ")+Definition->Label.ToString()) : FText::GetEmpty(); }
+{
+    if(!Definition || (bSeparateLiftControls && Definition->Kind==EPersonaHubKind::Lift)) return FText::GetEmpty();
+    return FText::FromString(TEXT("E — ")+Definition->Label.ToString());
+}
 void APersonaHubObject::Interact_Implementation(APersonaCharacter* C)
 {
     if(!HasAuthority() || !C || !C->IsAlive() || !Definition) return;
@@ -122,7 +135,24 @@ void APersonaHubObject::Interact_Implementation(APersonaCharacter* C)
     {
     case EPersonaHubKind::Storage: break; // Storage requires a verified part hit.
     case EPersonaHubKind::Terminal: if(auto PC=Cast<APersonaPlayerController>(C->Controller)) PC->ClientTrialTerminal(); break;
-    case EPersonaHubKind::Lift: if(!GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->UseLift(C)) if(auto D=APersonaTrialDirector::Get(GetWorld())) D->UseLift(C); break;
+    case EPersonaHubKind::Lift: if(!bSeparateLiftControls && !GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->UseLift(C)) if(auto D=APersonaTrialDirector::Get(GetWorld())) D->UseLift(C); break;
+    case EPersonaHubKind::LiftDepart: case EPersonaHubKind::LiftReturn:
+    {
+        const bool Depart=Definition->Kind==EPersonaHubKind::LiftDepart;
+        if(Depart && GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->UseLift(C)) break;
+        if(auto D=APersonaTrialDirector::Get(GetWorld()))
+        {
+            if(Depart && D->Run.Lift==EPersonaLiftPhase::Hub)
+            {
+                if(D->Run.Phase==EPersonaTrialPhase::Offered) C->Interaction->ClientFeedback(TEXT("Сначала выберите испытание на экране терминала"));
+                else D->UseLift(C);
+            }
+            else if(!Depart && D->Run.Lift==EPersonaLiftPhase::Arena) D->UseLift(C);
+            else C->Interaction->ClientFeedback(Depart ? TEXT("Отправление доступно из хаба") : TEXT("Возврат доступен на испытании"));
+        }
+        break;
+    }
+    case EPersonaHubKind::Casino: if(auto P=APersonaProgression::Get(GetWorld())) P->OpenCasino(C); break;
     case EPersonaHubKind::Workbench: C->Weapon->Inspect(); break;
     case EPersonaHubKind::Vice: bOpen=!bOpen; break;
     case EPersonaHubKind::Stove: case EPersonaHubKind::Sink:
@@ -219,6 +249,7 @@ void APersonaTrialDirector::BeginPlay()
     Super::BeginPlay();
     if(HasAuthority()) ClockEpoch=FDateTime::UtcNow().ToUnixTimestamp()-int64(GetWorld()->GetTimeSeconds());
     if(Trials.IsEmpty() && Definition) Trials.Add(Definition);
+    for(const TCHAR* Name:{TEXT("Construction"),TEXT("Casino"),TEXT("WorkbenchLater"),TEXT("Bank"),TEXT("TrainHeist")}) if(auto T=LoadObject<UPersonaTrialDefinition>(nullptr,*FString::Printf(TEXT("/Game/Persona/Trials/DA_%s.DA_%s"),Name,Name))) Trials.AddUnique(T);
     if(auto Forest=LoadObject<UPersonaTrialDefinition>(nullptr,TEXT("/Game/Persona/Trials/DA_SurvivalAgility.DA_SurvivalAgility"))) Trials.AddUnique(Forest);
     if(HasAuthority()) if(auto S=GetGameInstance()->GetSubsystem<UPersonaSaveSubsystem>(); S && S->Active) Restore(S->Active->Run);
 }
@@ -275,6 +306,8 @@ int64 APersonaTrialDirector::ForestWait() const
 FString APersonaTrialDirector::TrialDetails(FName Id) const
 {
     const auto Trial=FindTrial(Id); if(!Trial) return TEXT("Испытание недоступно");
+    if(APersonaHeistDirector::IsHeist(Id))return Trial->DisplayName.ToString()+TEXT("\n\n")+Trial->LootDescription.ToString();
+    if(!Trial->Scenario.IsNone()) { auto P=APersonaProgression::Get(GetWorld()); return Trial->DisplayName.ToString()+TEXT("\n\n")+Trial->LootDescription.ToString()+(P?TEXT("\n\n")+P->Status():TEXT("")); }
     if(Id==PersonaForest::TrialId)
     {
         auto C=Cast<APersonaCharacter>(UGameplayStatics::GetPlayerPawn(this,0));
@@ -283,26 +316,28 @@ FString APersonaTrialDirector::TrialDetails(FName Id) const
             Result=FString::Printf(TEXT("\n\nПоследний забег — %s (%s). Личный рекорд — %s."),*PersonaForest::Duration(R->Last),R->Outcome==EForestOutcome::Escaped ? TEXT("выход") : TEXT("гибель"),*PersonaForest::Duration(R->Best));
         const int64 Wait=ForestWait();
         if(Wait) Result+=FString::Printf(TEXT("\nНовая вылазка через %s"),*PersonaForest::Duration(Wait));
-        return TEXT("Выживание-проворность  ·  Высокая сложность  ·  1–4 участника\n\nВыживайте и добывайте припасы. Флаг перемещает смертельные границы.\n\nВыход — на лифте, вместе с грузом на платформе. При гибели переносимые вещи теряются.")+Result;
+        return TEXT("Выживание-проворность  ·  Исследование и выживание  ·  1–4 участника\n\nВыживайте и добывайте припасы. Флаг перемещает смертельные границы.\n\nВыход — на лифте, вместе с грузом на платформе. При гибели переносимые вещи теряются.")+Result;
     }
-    return FString::Printf(TEXT("%s  ·  Высокая сложность  ·  1–4 участника\n\nВыдержите нападение и вернитесь на лифте. Стартовое снабжение предусмотрено.\n\nСохраняется только вывезенная добыча. При гибели переносимые вещи теряются.\n\n%s"),
+    return FString::Printf(TEXT("%s  ·  Начальный источник оружия  ·  1–4 участника\n\nВыдержите нападение и вернитесь на лифте. Стартовое снабжение предусмотрено.\n\nСохраняется только вывезенная добыча. При гибели переносимые вещи теряются.\n\n%s"),
         *Trial->DisplayName.ToString(),
         Running() ? TEXT("Испытание уже принято.") : TEXT("Принять может любой участник."));
 }
-void APersonaTrialDirector::AcceptTrial(APersonaPlayerController* PC,FName Id)
+void APersonaTrialDirector::AcceptTrial(APersonaPlayerController* PC,FName Id,bool Admin)
 {
     if(GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->Phase!=EPersonaBattlePhase::Idle) return;
-    if(!HasAuthority() || !PC) return;
+    if(!HasAuthority() || !PC || (Admin && !PC->IsHost())) return;
     auto C=Cast<APersonaCharacter>(PC->GetPawn()); if(!C) return;
     auto Feedback=[&](const TCHAR* Text) { C->Interaction->ClientFeedback(Text); };
     if(!C->IsAlive() || C->bTransit || C->bOffline) { Feedback(TEXT("Испытание недоступно")); return; }
     bool NearTerminal=false;
     for(TActorIterator<APersonaHubObject> It(GetWorld());It;++It)
         if(It->Definition && It->Definition->Kind==EPersonaHubKind::Terminal && C->Interaction->CanReachLoot(*It)) { NearTerminal=true; break; }
-    if(!NearTerminal) { Feedback(TEXT("Подойдите к терминалу")); return; }
+    if(!NearTerminal && !Admin) { Feedback(TEXT("Подойдите к терминалу")); return; }
     auto Trial=FindTrial(Id); if(!Trial) { Feedback(TEXT("Испытание не найдено")); return; }
+    if(!Trial->bAvailable) { Feedback(TEXT("Это испытание появится позже")); return; }
     if(Running()) { Feedback(TEXT("Испытание уже принято")); return; }
-    if(Id==PersonaForest::TrialId && ForestAvailableAt>FDateTime::UtcNow().ToUnixTimestamp()) { Feedback(TEXT("Лес ещё недоступен. Время указано в терминале")); return; }
+    if(!Admin && Id==PersonaForest::TrialId && ForestAvailableAt>FDateTime::UtcNow().ToUnixTimestamp()) { Feedback(TEXT("Лес ещё недоступен. Время указано в терминале")); return; }
+    LiftBottom=Trial->Arrival; Run.Floor=0; Run.FloorSpawned=false; Run.Guards.Reset(); Run.ObjectiveItem.Reset();
     Definition=Trial; Run.TrialId=Id; Run.Forest=FForestRun(); Run.Forest.Generation=Id==PersonaForest::TrialId ? 1 : 0;
     Run.Id=FGuid::NewGuid().ToString(); Run.Seed=FMath::Rand(); Run.Phase=EPersonaTrialPhase::Accepted;
     Run.Wave=0; Run.Rewarded=false; Run.Departed=false; Run.CratesFilled=false; Run.Crates.Reset(); Run.Participants.Reset();
@@ -324,12 +359,21 @@ void APersonaTrialDirector::UseLift(APersonaCharacter* C)
             auto PC=Cast<APersonaPlayerController>(It->Get()); auto P=PC ? Cast<APersonaCharacter>(PC->GetPawn()) : nullptr;
             if(P && P->IsAlive() && (!OnBoard(P) || !PC->bArenaReady)) { C->Interaction->ClientFeedback(TEXT("Все участники должны находиться на лифте")); return; }
         }
-        StartLift(false); if(Run.TrialId!=PersonaForest::TrialId) SetupCrates();
+        if(auto H=APersonaHeistDirector::Get(GetWorld());H && !H->BeforeLift(C,false))return;
+        StartLift(false); if(!APersonaHeistDirector::IsHeist(Run.TrialId) && Run.TrialId!=PersonaForest::TrialId && Run.TrialId!=TEXT("Construction") && Run.TrialId!=TEXT("Casino")) SetupCrates();
     }
     else if(Run.Phase==EPersonaTrialPhase::Forest && Run.Lift==EPersonaLiftPhase::Arena)
     {
         auto P=Run.Forest.Player(C->PersistentId);
         if(P && P->Outcome==EForestOutcome::Active) { StartLift(true); GetGameInstance()->GetSubsystem<UPersonaSaveSubsystem>()->SaveWorld(); }
+    }
+    else if((Run.Phase==EPersonaTrialPhase::Construction || Run.Phase==EPersonaTrialPhase::Casino || Run.Phase==EPersonaTrialPhase::Heist) && Run.Lift==EPersonaLiftPhase::Arena)
+    {
+        for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
+            if(!It->bNPC && !It->bOffline && It->IsAlive() && InRun(*It) && !OnBoard(*It))
+            { C->Interaction->ClientFeedback(TEXT("Все живые участники должны находиться на лифте"));return; }
+        if(auto H=APersonaHeistDirector::Get(GetWorld());H && !H->BeforeLift(C,true))return;
+        StartLift(true);
     }
     else if(Run.Phase==EPersonaTrialPhase::Extraction && Run.Lift==EPersonaLiftPhase::Arena && !Run.Departed && GetWorld()->GetTimeSeconds()<PhaseEnd) StartLift(true);
     else C->Interaction->ClientFeedback(TEXT("Лифт недоступен"));
@@ -341,6 +385,7 @@ void APersonaTrialDirector::StartLift(bool Ascend)
     if(!Ascend && Run.Phase==EPersonaTrialPhase::Forest) { ForceNetUpdate(); return; } // Empty return trip.
     if(Ascend) Run.Departed=true; else Run.Participants.Reset();
     const FTransform Base=Platform->GetActorTransform();
+    if(auto H=APersonaHeistDirector::Get(GetWorld()))H->LiftStart(Ascend,Base);
     for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
     {
         auto C=*It; if(C->bNPC || C->bOffline || !C->IsAlive()) continue;
@@ -356,7 +401,7 @@ void APersonaTrialDirector::StartLift(bool Ascend)
         }
         C->bTransit=true; C->OnRep_Transit(); C->Interaction->CancelActions(); C->ForceNetUpdate();
         C->GetCharacterMovement()->AddTickPrerequisiteActor(this);
-        { FMovementBaseInterfaceData BaseData(Platform->Mesh); C->SetBase(&BaseData); }
+        if(!C->Vehicle)C->SetLiftFrame(Platform->GetRootComponent(),R.Relative,true);
     }
     for(TActorIterator<APersonaProp> It(GetWorld());It;++It)
     {
@@ -371,8 +416,9 @@ void APersonaTrialDirector::FinishLift()
 {
     const bool Up=Run.Lift==EPersonaLiftPhase::Ascending; Run.Lift=Up ? EPersonaLiftPhase::Hub : EPersonaLiftPhase::Arena;
     bool Survivor=false;
-    for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It) if(Run.Passengers.ContainsByPredicate([&](const auto& R){return R.Id==It->PersistentId;})) { Survivor|=It->IsAlive(); It->bTransit=false; It->OnRep_Transit(); It->ForceNetUpdate(); }
+    for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It) if(Run.Passengers.ContainsByPredicate([&](const auto& R){return R.Id==It->PersistentId;})) { Survivor|=It->IsAlive(); It->bTransit=false; It->SetLiftFrame(nullptr,FTransform::Identity,false); It->OnRep_Transit(); It->ForceNetUpdate(); }
     for(TActorIterator<APersonaProp> It(GetWorld());It;++It) if(Run.Cargo.ContainsByPredicate([&](const auto& R){return R.Id==It->PersistentItemId;})) { It->bInTransit=false; It->OnRep_Holder(); It->Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector); }
+    if(auto H=APersonaHeistDirector::Get(GetWorld()))H->LiftFinish(Up);
     // Retain the manifest until the next departure so clients can settle at the endpoint.
     if(Run.Phase==EPersonaTrialPhase::Forest)
     {
@@ -380,8 +426,14 @@ void APersonaTrialDirector::FinishLift()
         if(!Run.Forest.Players.ContainsByPredicate([](const auto& P){ return P.Outcome==EForestOutcome::Active; })) { FinishRun(true); return; }
         if(Up) StartLift(false);
     }
-    else if(!Up) { if(Run.TrialId==PersonaForest::TrialId) StartForest(); else StartWave(); }
+    else if(!Up) { if(APersonaHeistDirector::IsHeist(Run.TrialId)){Run.Phase=EPersonaTrialPhase::Heist;if(auto H=APersonaHeistDirector::Get(GetWorld()))H->Start();} else if(Run.TrialId==PersonaForest::TrialId) StartForest(); else if(Run.TrialId==TEXT("Construction") || Run.TrialId==TEXT("Casino")) StartScenario(); else StartWave(); }
     else if(!Run.Rewarded && Survivor) { Run.Rewarded=true; }
+    if(Up && (Run.TrialId==TEXT("Construction") || Run.TrialId==TEXT("Casino") || APersonaHeistDirector::IsHeist(Run.TrialId))) for(TActorIterator<APersonaProp> It(GetWorld());It;++It) {
+        const bool Passenger=It->Holder && Run.Passengers.ContainsByPredicate([&](const auto& R){return R.Id==It->Holder->PersistentId;});
+        if(Passenger || Run.Cargo.ContainsByPredicate([&](const auto& R){return R.Id==It->PersistentItemId;}))It->TrialRun.Reset();
+    }
+    if(Up) if(auto P=APersonaProgression::Get(GetWorld())) P->DeliveredCargo();
+    if(Up && APersonaHeistDirector::IsHeist(Run.TrialId)){EndHeist(true);return;}
     GetGameInstance()->GetSubsystem<UPersonaSaveSubsystem>()->SaveWorld(); ForceNetUpdate();
 }
 void APersonaTrialDirector::SetupCrates()
@@ -454,9 +506,14 @@ void APersonaTrialDirector::UpdateGate()
     for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It) if(It->bNPC && It->IsAlive() && It->GetActorLocation().Z< -5000 && It->GetActorLocation().Y< -5650) Behind=true;
     for(TActorIterator<APersonaHubObject> It(GetWorld());It;++It) if(It->Definition && It->Definition->Kind==EPersonaHubKind::Gate) It->bOpen=Behind;
 }
+void APersonaTrialDirector::EndHeist(bool Success)
+{if(HasAuthority() && APersonaHeistDirector::IsHeist(Run.TrialId) && Running())FinishRun(Success);}
 void APersonaTrialDirector::FinishRun(bool Success)
 {
     TArray<AActor*> Remove; int32 SpawnIndex=0;
+    const bool Heist=APersonaHeistDirector::IsHeist(Run.TrialId);
+    const bool Scenario=Run.TrialId==TEXT("Construction") || Run.TrialId==TEXT("Casino") || Heist;
+    if(Heist)if(auto H=APersonaHeistDirector::Get(GetWorld()))H->Finish(Success);
     if(IsValid(ForestFlag)) ForestFlag->Destroy();
     if(IsValid(MedicalCase)) MedicalCase->Destroy();
     if(Run.TrialId==PersonaForest::TrialId) ForestAvailableAt=FDateTime::UtcNow().ToUnixTimestamp()+600;
@@ -466,14 +523,18 @@ void APersonaTrialDirector::FinishRun(bool Success)
     Run.Forest=FForestRun();
     for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
     {
-        if(It->bNPC && It->GetActorLocation().Z< -5000) Remove.Add(*It);
-        else if(!It->bNPC && !It->bDryCollapse && (!It->IsAlive() || It->bSpectator || It->GetActorLocation().Z< -5000))
+        if(It->bNPC && (Scenario ? (It->PersistentId.StartsWith(Run.Id+TEXT("_guard_")) || (Heist && It->PersistentId.StartsWith(Run.Id+TEXT("_heist_")))) : It->GetActorLocation().Z< -5000))
         {
-            for(auto P:It->Interaction->Slots) if(P) P->Destroy(); It->Interaction->Slots.Init(nullptr,3); It->Interaction->Held=nullptr;
+            for(auto P:It->Interaction->Slots)if(P)P->Destroy();
+            It->Interaction->Slots.Init(nullptr,PersonaInventory::SlotCount);It->Interaction->Held=nullptr;It->Loot->Items.Reset();Remove.Add(*It);
+        }
+        else if(!It->bNPC && (!It->bDryCollapse || Heist) && (!It->IsAlive() || It->bSpectator || (Scenario ? InRun(*It) && FVector::DistSquared(It->GetActorLocation(),LiftTop)>FMath::Square(600.f) : It->GetActorLocation().Z< -5000)))
+        {
+            for(auto P:It->Interaction->Slots) if(P) P->Destroy(); It->Interaction->Slots.Init(nullptr,PersonaInventory::SlotCount); It->Interaction->Held=nullptr;
             It->ReviveAt(HubSpawn+FVector(0,SpawnIndex++*100,0));
         }
     }
-    for(TActorIterator<APersonaProp> It(GetWorld());It;++It) if(!It->Holder && It->GetActorLocation().Z< -5000) Remove.Add(*It);
+    for(TActorIterator<APersonaProp> It(GetWorld());It;++It) if(!It->Holder && (Scenario ? It->TrialRun==Run.Id : It->GetActorLocation().Z< -5000)) Remove.Add(*It);
     for(auto A:Remove) A->Destroy();
     Run.Phase=EPersonaTrialPhase::Offered; Run.Lift=EPersonaLiftPhase::Hub; Run.Cargo.Reset(); Run.Passengers.Reset(); Run.Participants.Reset(); Run.Crates.Reset(); Run.CratesFilled=false; Run.PendingNPC=0; RemainingNPC=0; PhaseEnd=0;
     if(Platform) Platform->SetActorLocation(LiftTop);
@@ -504,7 +565,7 @@ void APersonaTrialDirector::Restore(const FPersonaRunRecord& In)
             auto& T=NorthAtlas.Tiles.AddDefaulted_GetRef(); T.Tile=Entry.Tile; T.Seen=Entry.Seen; T.Landmark=Entry.Landmark; NorthAtlas.MarkItemDirty(T);
         }
     }
-    Run.Respect=Run.Penalty=Run.Bonus=0; if(Run.TrialId.IsNone()) Run.TrialId=TEXT("Shooting"); if(auto Trial=FindTrial(Run.TrialId)) Definition=Trial; NextReinforcement=GetWorld()->GetTimeSeconds()+In.ReinforcementRemaining; PhaseEnd=In.Remaining>0 ? GetWorld()->GetTimeSeconds()+In.Remaining : 0; LiftStart=GetWorld()->GetTimeSeconds()-In.LiftProgress*(Definition ? Definition->LiftDuration : 15); bRestorePending=Running(); EnsureArena(); }
+    Run.Respect=Run.Penalty=Run.Bonus=0; if(Run.TrialId.IsNone()) Run.TrialId=TEXT("Shooting"); if(auto Trial=FindTrial(Run.TrialId)) Definition=Trial; if(Definition) LiftBottom=Definition->Arrival; NextReinforcement=GetWorld()->GetTimeSeconds()+In.ReinforcementRemaining; PhaseEnd=In.Remaining>0 ? GetWorld()->GetTimeSeconds()+In.Remaining : 0; LiftStart=GetWorld()->GetTimeSeconds()-In.LiftProgress*(Definition ? Definition->LiftDuration : 15); bRestorePending=Running(); EnsureArena(); }
 FString APersonaTrialDirector::ScreenText() const
 {
     float Now=GetWorld()->GetGameState() ? GetWorld()->GetGameState()->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
@@ -514,6 +575,9 @@ FString APersonaTrialDirector::ScreenText() const
         if(Run.Phase==EPersonaTrialPhase::Accepted) return TEXT("ВЫЖИВАНИЕ-ПРОВОРНОСТЬ\nСоберитесь на лифте");
         if(Run.Phase==EPersonaTrialPhase::Forest) return TEXT("ВЫЖИВАНИЕ-ПРОВОРНОСТЬ");
     }
+    if(APersonaHeistDirector::IsHeist(Run.TrialId))if(auto H=APersonaHeistDirector::Get(GetWorld()))return H->Status;
+    if(Run.TrialId==TEXT("Construction")) return FString::Printf(TEXT("СТРОЙКА · Этаж %d / 4\nОхрана: %d\nЗаберите деталь наверху и вывезите на лифте"),FMath::Min(Run.Floor+1,4),RemainingNPC);
+    if(Run.TrialId==TEXT("Casino")) return TEXT("КАЗИНО\nПять игр — пять общих побед\nКасса: купюры → фишки · места у столов");
     switch(Run.Phase)
     {
     case EPersonaTrialPhase::Offered: return TEXT("PERSONA\nSelect trial at the terminal");
@@ -542,6 +606,23 @@ void APersonaTrialDirector::Tick(float Delta)
     if(HasAuthority() && bRestorePending)
     {
         if(!ArenaReady()) return;
+        if(Run.Lift==EPersonaLiftPhase::Arena && (Run.TrialId==TEXT("Construction") || Run.TrialId==TEXT("Casino") || APersonaHeistDirector::IsHeist(Run.TrialId)))
+        {
+            if(Platform)Platform->SetActorLocation(LiftBottom);
+            auto Saves=GetGameInstance()->GetSubsystem<UPersonaSaveSubsystem>();
+            const auto Map=Saves && Saves->Active ? Saves->Active->Maps.FindByPredicate([&](const auto& M){return M.Map==Saves->Active->CurrentMap;}) : nullptr;
+            if(Map)
+            {
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(RestoreScenarioFloor),false);
+                for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)Query.AddIgnoredActor(*It);
+                for(TActorIterator<APersonaProp> It(GetWorld());It;++It)Query.AddIgnoredActor(*It);
+                for(const auto& R:Map->Subjects)if(!R.Dead && (Run.Participants.Contains(R.Id) || (R.NPC && (R.Id.StartsWith(Run.Id+TEXT("_guard_")) || R.Id.StartsWith(Run.Id+TEXT("_heist_"))))))
+                { FHitResult Floor;const FVector At=R.Transform.GetLocation();if(!GetWorld()->LineTraceSingleByChannel(Floor,At+FVector(0,0,10),At-FVector(0,0,600),ECC_Visibility,Query))return; }
+                for(const auto& R:Map->Subjects)if(!R.Dead && (Run.Participants.Contains(R.Id) || (R.NPC && (R.Id.StartsWith(Run.Id+TEXT("_guard_")) || R.Id.StartsWith(Run.Id+TEXT("_heist_"))))))
+                    for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)if(It->PersistentId==R.Id)
+                    { It->ApplyLiftPosition(R.Transform.GetLocation(),false);It->bTransit=false;It->OnRep_Transit();if(!It->Vehicle)It->GetCharacterMovement()->SetMovementMode(R.Movement==MOVE_None?MOVE_Walking:EMovementMode(R.Movement));It->GetCharacterMovement()->Velocity=R.Velocity;It->ForceNetUpdate();break; }
+            }
+        }
         bRestorePending=false; PhaseEnd=Run.Remaining>0 ? ServerNow+Run.Remaining : 0;
         LiftStart=ServerNow+Run.LiftDelayRemaining-Run.LiftProgress*(Definition ? Definition->LiftDuration : 15);
         if(Platform && (Run.Lift==EPersonaLiftPhase::Ascending || Run.Lift==EPersonaLiftPhase::Descending))
@@ -550,7 +631,7 @@ void APersonaTrialDirector::Tick(float Delta)
             Platform->SetActorLocation(FMath::Lerp(Up ? LiftBottom : LiftTop,Up ? LiftTop : LiftBottom,FMath::SmoothStep(0.f,1.f,Run.LiftProgress)));
             for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
                 if(auto R=Run.Passengers.FindByPredicate([&](const auto& P){return P.Id==It->PersistentId;}))
-                { It->ApplyLiftPosition((R->Relative*Platform->GetActorTransform()).GetLocation(),true); { FMovementBaseInterfaceData BaseData(Platform->Mesh); It->SetBase(&BaseData); } }
+                { It->SetLiftFrame(Platform->GetRootComponent(),R->Relative,true); }
         }
         GetGameInstance()->GetSubsystem<UPersonaSaveSubsystem>()->RestoreHubObjects(); if(Run.Phase==EPersonaTrialPhase::Forest) RestoreForest(); else if(Run.CratesFilled) SetupCrates();
     }
@@ -567,9 +648,14 @@ void APersonaTrialDirector::Tick(float Delta)
         Platform->Mesh->ComponentVelocity=(Position-Before)/FMath::Max(Delta,.001f);
         UpdateCabin(Position,Moving);
         const FTransform Base=Platform->GetActorTransform();
+        if(auto H=APersonaHeistDirector::Get(GetWorld()))H->LiftTick(Base);
         for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It)
         {
             It->GetCharacterMovement()->AddTickPrerequisiteActor(this);
+            if(It->Vehicle)continue;
+            if(auto Passenger=Run.Passengers.FindByPredicate([&](const auto& R){return R.Id==It->PersistentId;}))
+                It->SetLiftFrame(Platform->GetRootComponent(),Passenger->Relative,Moving);
+            else if(!Moving)It->SetLiftFrame(nullptr,FTransform::Identity,false);
         }
         if(Moving) for(TActorIterator<APersonaProp> It(GetWorld());It;++It)
             if(auto R=Run.Cargo.FindByPredicate([&](const auto& X){return X.Id==It->PersistentItemId;}))
@@ -582,6 +668,8 @@ void APersonaTrialDirector::Tick(float Delta)
         return;
     }
     if(Run.Phase==EPersonaTrialPhase::Forest) { UpdateForest(Delta); return; }
+    if(Run.Phase==EPersonaTrialPhase::Construction || Run.Phase==EPersonaTrialPhase::Casino) { UpdateScenario(); return; }
+    if(Run.Phase==EPersonaTrialPhase::Heist)return;
     UpdateElapsed+=Delta; if(UpdateElapsed<.2f || !ArenaReady()) return; UpdateElapsed=0;
     const float Now=GetWorld()->GetTimeSeconds();
     if(Run.Phase==EPersonaTrialPhase::Wave)

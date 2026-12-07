@@ -1,4 +1,7 @@
 #include "PersonaSave.h"
+#include "PersonaHeistVehicle.h"
+#include "PersonaHeists.h"
+#include "PersonaProgression.h"
 #include "PersonaFramework.h"
 #include "PersonaBattle.h"
 #include "PersonaCharacter.h"
@@ -46,8 +49,8 @@ FPersonaSubjectRecord Capture(APersonaCharacter* C)
 }
 void RestoreInventory(APersonaCharacter* C, const FPersonaSubjectRecord& R)
 {
-    C->Interaction->SelectedSlot = FMath::Clamp(R.SelectedSlot,0,2);
-    for (int32 I=0; I<FMath::Min(3,R.Inventory.Num()); ++I)
+    C->Interaction->SelectedSlot = FMath::Clamp(R.SelectedSlot,0,PersonaInventory::SlotCount-1);
+    for (int32 I=0; I<FMath::Min(PersonaInventory::SlotCount,R.Inventory.Num()); ++I)
     {
         const auto& Slot=R.Inventory[I]; if (Slot.ActorClass.IsEmpty()) continue;
         UClass* Class=LoadClass<APersonaProp>(nullptr,*Slot.ActorClass); if (!Class) continue;
@@ -128,7 +131,7 @@ UPersonaSectorSave* UPersonaSaveSubsystem::Read(const FString& Path)
     if (!FFileHelper::LoadFileToArray(Bytes, *Path) || Bytes.Num() > 32*1024*1024) return nullptr;
     auto Save = Cast<UPersonaSectorSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
     FGuid Guid;
-    return Save && Save->Version>=1 && Save->Version<=8 && PlayMap(Save->CurrentMap) && FGuid::ParseExact(Save->Slot, EGuidFormats::Digits, Guid) ? Save : nullptr;
+    return Save && Save->Version>=1 && Save->Version<=9 && PlayMap(Save->CurrentMap) && FGuid::ParseExact(Save->Slot, EGuidFormats::Digits, Guid) ? Save : nullptr;
 }
 TArray<UPersonaSectorSave*> UPersonaSaveSubsystem::ListSectors()
 {
@@ -157,7 +160,7 @@ bool UPersonaSaveSubsystem::Write()
 bool UPersonaSaveSubsystem::NewSector(bool Teams)
 {
     Active = NewObject<UPersonaSectorSave>(this); Active->Slot = FGuid::NewGuid().ToString(EGuidFormats::Digits);
-    Active->Version=8;
+    Active->Version=9;
     Active->Updated = FDateTime::UtcNow(); Active->Teams = Teams;
     Active->Title = TEXT("Сектор ") + FDateTime::Now().ToString(TEXT("%d.%m.%Y / %H:%M:%S"));
     bTravel = false; return Write();
@@ -168,6 +171,7 @@ bool UPersonaSaveSubsystem::SelectSector(const FString& Slot)
     const FString Path = Directory()/(Slot+TEXT(".sav"));
     auto S = Read(Path); if (!S) S = Read(Path+TEXT(".bak"));
     if (!S) { LastError = TEXT("Сектор повреждён или создан несовместимой версией."); return false; }
+    if(S->Version<9) { auto Fresh=NewObject<UPersonaSectorSave>(this); Fresh->Slot=S->Slot; Fresh->Title=S->Title; Fresh->Version=9; Fresh->Updated=FDateTime::UtcNow(); Active=Fresh; bTravel=false; return Write(); }
     if(S->Version<3)
     {
         const FString Backup=Path+TEXT(".pre04");
@@ -257,14 +261,18 @@ bool UPersonaSaveSubsystem::SelectSector(const FString& Slot)
         S->Version=7;
     }
     if(!GetGameInstance()->GetSubsystem<UPersonaBattleSubsystem>()->RecoverSector(S)) { LastError=TEXT("Сектор ожидает подтверждения результата боя. Восстановление выполняется автоматически.");return false; }
-    Active = S; bTravel = false; return true;
+    // The selected snapshot must survive Host() and teardown of the old world.
+    // RestoreWorld re-enables writes after constructing the selected world.
+    Active = S; bTravel = true; return true;
 }
 bool UPersonaSaveSubsystem::SaveWorld()
 {
     UWorld* W = GetWorld(); auto GM = W ? W->GetAuthGameMode<APersonaGameMode>() : nullptr;
     if (!GM || !PlayMap(MapPath(W)) || bTravel) return true;
     if (!Active && !NewSector()) return false;
-    Active->Version = 8;
+    Active->Version = 9;
+    if(auto H=APersonaHeistDirector::Get(W))H->Capture();
+    if(auto P=APersonaProgression::Get(W)) P->Capture(Active->Progression);
     FPersonaMapRecord Snapshot; Snapshot.Map = MapPath(W); Snapshot.InventoryFormat = 3;
     if(auto D=APersonaTrialDirector::Get(W)) { D->Capture(Active->Run); Active->ForestResults=D->ForestResults;
         Active->Atlas=D->NorthAtlas.Tiles; Active->Harvest=D->NorthHarvest; Active->ForestDrops=D->NorthDrops; Active->ForestAvailableAt=D->ForestAvailableAt; }
@@ -279,7 +287,7 @@ bool UPersonaSaveSubsystem::SaveWorld()
     for (TActorIterator<APersonaProp> It(W); It; ++It)
     {
         if (It->Holder) continue; // Inventory is stored once, in its subject record.
-        FPersonaObjectRecord R; R.Id = It->PersistentItemId; R.Transform = It->GetActorTransform();
+        FPersonaObjectRecord R; R.Id = It->PersistentItemId;R.TrialRun=It->TrialRun; R.Transform = It->GetActorTransform();
         R.ActorClass=It->GetClass()->GetPathName(); R.Definition=It->Definition ? It->Definition->GetPathName() : FString(); R.Quantity=It->Quantity;
         R.Velocity = It->Mesh->GetPhysicsLinearVelocity(); R.AngularVelocity = It->Mesh->GetPhysicsAngularVelocityInDegrees();
         R.Sleeping = !It->Mesh->IsAnyRigidBodyAwake(); R.Holder = It->Holder ? It->Holder->PersistentId : FString(); Snapshot.Props.Add(R);
@@ -324,9 +332,17 @@ bool UPersonaSaveSubsystem::RestoreWorld(APersonaGameMode* GM)
             if (const auto P = Active->Players.FindByPredicate([&](const FPersonaSubjectRecord& S) { return S.Id == R.Id; }))
             { Latest.Water=P->Water; Latest.DryCollapse=P->DryCollapse; Latest.Health = P->Health; Latest.Stamina = P->Stamina; Latest.Hunger = P->Hunger; Latest.Team = P->Team; Latest.Ready = P->Ready; Latest.Inventory=P->Inventory; Latest.SelectedSlot=P->SelectedSlot; }
         Apply(C,Latest); RestoreInventory(C,Latest); C->bOffline = !R.NPC;
+        if(!C->bDead && Active->Run.Lift==EPersonaLiftPhase::Arena &&
+            (Active->Run.TrialId==TEXT("Construction") || Active->Run.TrialId==TEXT("Casino") || APersonaHeistDirector::IsHeist(Active->Run.TrialId)) &&
+            (Active->Run.Participants.Contains(R.Id) || (R.NPC && (R.Id.StartsWith(Active->Run.Id+TEXT("_guard_")) || R.Id.StartsWith(Active->Run.Id+TEXT("_heist_"))))))
+        { C->bTransit=true;C->OnRep_Transit();C->GetCharacterMovement()->DisableMovement(); }
+
         if (!R.NPC) { C->GetCharacterMovement()->StopMovementImmediately(); C->bRestoredBody = true; C->ResumeVelocity = R.Velocity; }
         Subjects.Add(R.Id,C);
     }
+    for(const auto& R:Active->Vehicles)if(!APersonaHeistVehicle::Find(W,R.Id))
+    {FActorSpawnParameters P;P.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;if(auto Car=W->SpawnActor<APersonaHeistVehicle>(APersonaHeistVehicle::StaticClass(),R.Transform,P))Car->Restore(R);}
+    if(auto H=APersonaHeistDirector::Get(W))H->Restore();
     for (const auto& R : M->Subjects)
         if (auto C = Subjects.FindRef(R.Id); C && R.NPC)
             if (auto AI = Cast<APersonaAIController>(C->GetController())) AI->RestoreState(R,Subjects.FindRef(R.Target));
@@ -344,7 +360,7 @@ bool UPersonaSaveSubsystem::RestoreWorld(APersonaGameMode* GM)
             if (!Item) continue;
             Item->Definition=R.Definition.IsEmpty() ? nullptr : LoadObject<UPersonaItemDefinition>(nullptr,*R.Definition);
             Item->Quantity=FMath::Clamp(R.Quantity,1,Item->StackLimit()); Item->PersistentItemId=R.Id;
-            Item->WeaponState=R.Weapon;
+            Item->WeaponState=R.Weapon;Item->TrialRun=R.TrialRun;
             Item->FinishSpawning(R.Transform);
             UPersonaLoot::RestoreContainer(Item,R.ContainerState);
             Item->Mesh->SetPhysicsLinearVelocity(R.Velocity); Item->Mesh->SetPhysicsAngularVelocityInDegrees(R.AngularVelocity);
@@ -378,7 +394,14 @@ void UPersonaSaveSubsystem::RestoreHubObjects()
     {
         APersonaHubObject* Object=nullptr; for(TActorIterator<APersonaHubObject> It(GetWorld());It;++It) if(It->PersistentId==R.Id) { Object=*It; break; }
         if(!Object && R.Id==TEXT("MigrationStorage")) { Object=GetWorld()->SpawnActor<APersonaHubObject>(APersonaHubObject::StaticClass(),R.Transform); Object->PersistentId=R.Id; Object->Configure(LoadObject<UPersonaHubAsset>(nullptr,*R.Definition)); }
-        if(Object) { Object->SetActorTransform(R.Transform); Object->bOpen=R.Open; Object->bPowered=R.Powered; Object->Loot->Items=R.Items; Object->Loot->Capacity=R.Capacity; Object->Loot->Compartments=R.Compartments; Object->InitializeCompartments(); if(R.Compartments.IsEmpty() && R.Open && !Object->Loot->Compartments.IsEmpty()) Object->Loot->Compartments[0].Open=true; }
+        if(Object)
+        {
+            // Terminals are fixed map fixtures. Old saves must not undo an authored relocation.
+            const bool FixedTerminal=Object->Definition && Object->Definition->Kind==EPersonaHubKind::Terminal;
+            if(!Object->bLiftMounted && !FixedTerminal) Object->SetActorTransform(R.Transform);
+            Object->bOpen=R.Open;Object->bPowered=R.Powered;Object->Loot->Items=R.Items;Object->Loot->Capacity=R.Capacity;Object->Loot->Compartments=R.Compartments;Object->InitializeCompartments();
+            if(R.Compartments.IsEmpty() && R.Open && !Object->Loot->Compartments.IsEmpty()) Object->Loot->Compartments[0].Open=true;
+        }
     }
 }
 bool UPersonaSaveSubsystem::Rejoin(APlayerController* PC)

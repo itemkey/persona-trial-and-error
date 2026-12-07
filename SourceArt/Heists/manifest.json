@@ -1,0 +1,2413 @@
+{
+  "source_sha256": "e009584dffd26a09af5c32563c8ad1b6c51a09221efad9e3db8a693574fa3483",
+  "materials": {
+    "Bank | M_Heist_Steel": {
+      "color": [
+        0.11999999731779099,
+        0.11999999731779099,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Bank | M_Heist_Graphite": {
+      "color": [
+        0.03500000014901161,
+        0.03500000014901161,
+        0.03500000014901161,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Bank | M_Heist_Stone": {
+      "color": [
+        0.25999999046325684,
+        0.25999999046325684,
+        0.25999999046325684,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Bank | M_Heist_Chalk": {
+      "color": [
+        0.7200000286102295,
+        0.7200000286102295,
+        0.7200000286102295,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Train | M_Heist_Steel": {
+      "color": [
+        0.11999999731779099,
+        0.11999999731779099,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Train | M_Heist_Graphite": {
+      "color": [
+        0.03500000014901161,
+        0.03500000014901161,
+        0.03500000014901161,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "M_Heist_Chalk": {
+      "color": [
+        0.7200000286102295,
+        0.7200000286102295,
+        0.7200000286102295,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "M_Heist_Stone": {
+      "color": [
+        0.25999999046325684,
+        0.25999999046325684,
+        0.25999999046325684,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Train | M_Heist_Lamp": {
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "emission": 2.0
+    },
+    "Sedan | Material": {
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Sedan | car_light": {
+      "color": [
+        0.8000074625015259,
+        0.4133014678955078,
+        0.08540958166122437,
+        1.0
+      ],
+      "emission": 3.1999988555908203
+    },
+    "Sedan | M_Heist_Graphite": {
+      "color": [
+        0.03500000014901161,
+        0.03500000014901161,
+        0.03500000014901161,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Sedan | M_Heist_Steel": {
+      "color": [
+        0.11999999731779099,
+        0.11999999731779099,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "M_Heist_Lamp": {
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "emission": 2.0
+    },
+    "M_Heist_Rubber": {
+      "color": [
+        0.014000000432133675,
+        0.014000000432133675,
+        0.014000000432133675,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "M_Heist_Graphite": {
+      "color": [
+        0.03500000014901161,
+        0.03500000014901161,
+        0.03500000014901161,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "M_Heist_Steel": {
+      "color": [
+        0.11999999731779099,
+        0.11999999731779099,
+        0.11999999731779099,
+        1.0
+      ],
+      "emission": 0.0
+    },
+    "Sedan_Shadow": {
+      "color": [
+        0.008999999612569809,
+        0.012000000104308128,
+        0.014999999664723873,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.6700000166893005,
+      "metal": 0.0,
+      "opacity": 1.0
+    },
+    "Sedan_Charcoal": {
+      "color": [
+        0.04699999839067459,
+        0.054999999701976776,
+        0.06199999898672104,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.6000000238418579,
+      "metal": 0.0,
+      "opacity": 1.0
+    },
+    "Sedan_Pewter": {
+      "color": [
+        0.2529999911785126,
+        0.2750000059604645,
+        0.2930000126361847,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.3499999940395355,
+      "metal": 0.4300000071525574,
+      "opacity": 1.0
+    },
+    "Sedan_Rubber": {
+      "color": [
+        0.020999999716877937,
+        0.02500000037252903,
+        0.029999999329447746,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.7599999904632568,
+      "metal": 0.0,
+      "opacity": 1.0
+    },
+    "Sedan_Glass": {
+      "color": [
+        0.25,
+        0.3199999928474426,
+        0.36000001430511475,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.1899999976158142,
+      "metal": 0.11999999731779099,
+      "opacity": 0.17000000178813934
+    },
+    "Sedan_Steel": {
+      "color": [
+        0.20000000298023224,
+        0.21699999272823334,
+        0.22699999809265137,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.36000001430511475,
+      "metal": 0.5799999833106995,
+      "opacity": 1.0
+    },
+    "Sedan_Headlamp": {
+      "color": [
+        0.800000011920929,
+        0.8399999737739563,
+        0.8600000143051147,
+        1.0
+      ],
+      "emission": 0.15000000596046448,
+      "roughness": 0.23999999463558197,
+      "metal": 0.11999999731779099,
+      "opacity": 1.0
+    },
+    "Sedan_Lens": {
+      "color": [
+        0.3199999928474426,
+        0.3499999940395355,
+        0.3700000047683716,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.3100000023841858,
+      "metal": 0.23000000417232513,
+      "opacity": 1.0
+    },
+    "Sedan_SmokedLens": {
+      "color": [
+        0.10499999672174454,
+        0.11599999666213989,
+        0.12999999523162842,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.28999999165534973,
+      "metal": 0.33000001311302185,
+      "opacity": 1.0
+    },
+    "Sedan_Cloth": {
+      "color": [
+        0.10499999672174454,
+        0.11800000071525574,
+        0.12800000607967377,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.9100000262260437,
+      "metal": 0.0,
+      "opacity": 1.0
+    },
+    "Sedan_Stitch": {
+      "color": [
+        0.07000000029802322,
+        0.08100000023841858,
+        0.09000000357627869,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.9100000262260437,
+      "metal": 0.0,
+      "opacity": 1.0
+    },
+    "Sedan_Rim": {
+      "color": [
+        0.4000000059604645,
+        0.42500001192092896,
+        0.44999998807907104,
+        1.0
+      ],
+      "emission": 0.0,
+      "roughness": 0.3199999928474426,
+      "metal": 0.6800000071525574,
+      "opacity": 1.0
+    }
+  },
+  "meshes": {
+    "SM_Bank_VaultDoor_0": {
+      "materials": [
+        "Bank | M_Heist_Steel",
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_VaultDebris_0": {
+      "materials": [
+        "Bank | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_VaultDebris_1": {
+      "materials": [
+        "Bank | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_VaultDebris_2": {
+      "materials": [
+        "Bank | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCamera_0": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCamera_1": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCamera_2": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCamera_3": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCamera_4": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCamera_5": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconAlarm_0": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_ReconCashier_0": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_VaultControl_0": {
+      "materials": [
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_Cordon_0": {
+      "materials": [
+        "Bank | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_Cordon_1": {
+      "materials": [
+        "Bank | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_Environment_0": {
+      "materials": [
+        "Bank | M_Heist_Stone",
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_Environment_1": {
+      "materials": [
+        "Bank | M_Heist_Stone",
+        "Bank | M_Heist_Steel",
+        "Bank | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_Environment_2": {
+      "materials": [
+        "Bank | M_Heist_Steel",
+        "Bank | M_Heist_Chalk"
+      ],
+      "skeletal": false
+    },
+    "SM_Bank_Environment_3": {
+      "materials": [
+        "Bank | M_Heist_Stone",
+        "Bank | M_Heist_Graphite",
+        "Bank | M_Heist_Chalk"
+      ],
+      "skeletal": false
+    },
+    "SM_TrainBox": {
+      "materials": [
+        "Train | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_TrainBox_Lid": {
+      "materials": [
+        "Train | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_HeistTrain": {
+      "materials": [
+        "Train | M_Heist_Graphite",
+        "Train | M_Heist_Steel",
+        "M_Heist_Chalk",
+        "M_Heist_Stone",
+        "Train | M_Heist_Lamp"
+      ],
+      "skeletal": false
+    },
+    "SM_TrainHeist_Environment_0": {
+      "materials": [
+        "M_Heist_Stone",
+        "Train | M_Heist_Graphite",
+        "Train | M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_TrainHeist_Environment_4": {
+      "materials": [
+        "M_Heist_Stone",
+        "Train | M_Heist_Graphite"
+      ],
+      "skeletal": false
+    },
+    "SM_Dynamite": {
+      "materials": [
+        "M_Heist_Graphite",
+        "M_Heist_Steel"
+      ],
+      "skeletal": false
+    },
+    "SK_Sedan": {
+      "materials": [
+        "Sedan_Shadow",
+        "Sedan_Charcoal",
+        "Sedan_Pewter",
+        "Sedan_Rubber",
+        "Sedan_Glass",
+        "Sedan_Steel",
+        "Sedan_Headlamp",
+        "Sedan_Lens",
+        "Sedan_SmokedLens",
+        "Sedan_Cloth",
+        "Sedan_Stitch",
+        "Sedan_Rim"
+      ],
+      "skeletal": true
+    },
+    "SM_Sedan_Door_FR": {
+      "materials": [
+        "Sedan_Pewter",
+        "Sedan_Charcoal",
+        "Sedan_Cloth",
+        "Sedan_Rubber",
+        "Sedan_Steel",
+        "Sedan_Glass",
+        "Sedan_Rim"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Door_RR": {
+      "materials": [
+        "Sedan_Pewter",
+        "Sedan_Charcoal",
+        "Sedan_Cloth",
+        "Sedan_Rubber",
+        "Sedan_Steel",
+        "Sedan_Glass"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Door_FL": {
+      "materials": [
+        "Sedan_Pewter",
+        "Sedan_Charcoal",
+        "Sedan_Cloth",
+        "Sedan_Rubber",
+        "Sedan_Steel",
+        "Sedan_Glass",
+        "Sedan_Rim"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Door_RL": {
+      "materials": [
+        "Sedan_Pewter",
+        "Sedan_Charcoal",
+        "Sedan_Cloth",
+        "Sedan_Rubber",
+        "Sedan_Steel",
+        "Sedan_Glass"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Trunk": {
+      "materials": [
+        "Sedan_Pewter"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Wheel_RR": {
+      "materials": [
+        "Sedan_Rubber",
+        "Sedan_Shadow",
+        "Sedan_Rim",
+        "Sedan_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Wheel_RL": {
+      "materials": [
+        "Sedan_Rubber",
+        "Sedan_Shadow",
+        "Sedan_Rim",
+        "Sedan_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Wheel_FR": {
+      "materials": [
+        "Sedan_Rubber",
+        "Sedan_Shadow",
+        "Sedan_Rim",
+        "Sedan_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Wheel_FL": {
+      "materials": [
+        "Sedan_Rubber",
+        "Sedan_Shadow",
+        "Sedan_Rim",
+        "Sedan_Steel"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Steering": {
+      "materials": [
+        "Sedan_Rubber",
+        "Sedan_Charcoal"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Clutch": {
+      "materials": [
+        "Sedan_Steel",
+        "Sedan_Rubber",
+        "Sedan_Charcoal"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Brake": {
+      "materials": [
+        "Sedan_Steel",
+        "Sedan_Rubber",
+        "Sedan_Charcoal"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Throttle": {
+      "materials": [
+        "Sedan_Steel",
+        "Sedan_Rubber",
+        "Sedan_Charcoal"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Gear": {
+      "materials": [
+        "Sedan_Rubber",
+        "Sedan_Steel",
+        "Sedan_Charcoal"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Handbrake": {
+      "materials": [
+        "Sedan_Steel",
+        "Sedan_Rubber"
+      ],
+      "skeletal": false
+    },
+    "SM_Sedan_Ignition": {
+      "materials": [
+        "Sedan_Steel",
+        "Sedan_Rubber"
+      ],
+      "skeletal": false
+    }
+  },
+  "maps": {
+    "Bank": {
+      "meshes": [
+        "SM_Bank_Environment_0",
+        "SM_Bank_Environment_1",
+        "SM_Bank_Environment_2",
+        "SM_Bank_Environment_3"
+      ],
+      "markers": [
+        {
+          "role": "VaultDoor",
+          "index": 0,
+          "position": [
+            14500.0,
+            -13100.0,
+            -379.9999952316284
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_VaultDoor_0"
+        },
+        {
+          "role": "VaultDebris",
+          "index": 0,
+          "position": [
+            14800.0,
+            -12500.0,
+            -372.00000286102295
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_VaultDebris_0"
+        },
+        {
+          "role": "VaultDebris",
+          "index": 1,
+          "position": [
+            14900.0,
+            -12500.0,
+            -372.00000286102295
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_VaultDebris_1"
+        },
+        {
+          "role": "VaultDebris",
+          "index": 2,
+          "position": [
+            15000.0,
+            -12500.0,
+            -372.00000286102295
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_VaultDebris_2"
+        },
+        {
+          "role": "Cash",
+          "index": 0,
+          "position": [
+            14800.0,
+            -12800.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 1,
+          "position": [
+            14925.0,
+            -12800.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 2,
+          "position": [
+            15050.0,
+            -12800.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 3,
+          "position": [
+            15175.0,
+            -12800.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 4,
+          "position": [
+            15300.0,
+            -12800.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 5,
+          "position": [
+            14800.0,
+            -13050.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 6,
+          "position": [
+            14925.0,
+            -13050.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 7,
+          "position": [
+            15050.0,
+            -13050.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 8,
+          "position": [
+            15175.0,
+            -13050.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 9,
+          "position": [
+            15300.0,
+            -13050.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 10,
+          "position": [
+            14800.0,
+            -13300.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 11,
+          "position": [
+            14925.0,
+            -13300.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 12,
+          "position": [
+            15050.0,
+            -13300.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 13,
+          "position": [
+            15175.0,
+            -13300.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 14,
+          "position": [
+            15300.0,
+            -13300.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 15,
+          "position": [
+            14800.0,
+            -13550.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 16,
+          "position": [
+            14925.0,
+            -13550.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 17,
+          "position": [
+            15050.0,
+            -13550.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 18,
+          "position": [
+            15175.0,
+            -13550.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cash",
+          "index": 19,
+          "position": [
+            15300.0,
+            -13550.0,
+            -290.00000953674316
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "ReconCamera",
+          "index": 0,
+          "position": [
+            12900.0,
+            -11900.0,
+            300.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCamera_0"
+        },
+        {
+          "role": "ReconCamera",
+          "index": 1,
+          "position": [
+            12900.0,
+            -14100.0,
+            300.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCamera_1"
+        },
+        {
+          "role": "ReconCamera",
+          "index": 2,
+          "position": [
+            13900.0,
+            -13000.0,
+            300.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCamera_2"
+        },
+        {
+          "role": "ReconCamera",
+          "index": 3,
+          "position": [
+            15100.0,
+            -12300.0,
+            300.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCamera_3"
+        },
+        {
+          "role": "ReconCamera",
+          "index": 4,
+          "position": [
+            14000.0,
+            -12700.0,
+            -60.00000238418579
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCamera_4"
+        },
+        {
+          "role": "ReconCamera",
+          "index": 5,
+          "position": [
+            14600.0,
+            -13400.0,
+            -100.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCamera_5"
+        },
+        {
+          "role": "ReconAlarm",
+          "index": 0,
+          "position": [
+            13300.0,
+            -14100.0,
+            139.9999976158142
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconAlarm_0"
+        },
+        {
+          "role": "ReconCashier",
+          "index": 0,
+          "position": [
+            13800.0,
+            -13600.0,
+            129.99999523162842
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_ReconCashier_0"
+        },
+        {
+          "role": "VaultControl",
+          "index": 0,
+          "position": [
+            14430.000305175781,
+            -13000.0,
+            -240.00000953674316
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_VaultControl_0"
+        },
+        {
+          "role": "Employee",
+          "index": 0,
+          "position": [
+            14300.0,
+            -13200.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Employee",
+          "index": 1,
+          "position": [
+            14300.0,
+            -13600.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Guard",
+          "index": 0,
+          "position": [
+            13000.0,
+            -12200.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Guard",
+          "index": 1,
+          "position": [
+            13700.0,
+            -13900.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Guard",
+          "index": 2,
+          "position": [
+            15000.0,
+            -12300.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Guard",
+          "index": 3,
+          "position": [
+            13200.0,
+            -13600.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Guard",
+          "index": 4,
+          "position": [
+            14600.0,
+            -11900.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Guard",
+          "index": 5,
+          "position": [
+            13500.0,
+            -12500.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Cordon",
+          "index": 0,
+          "position": [
+            12765.00015258789,
+            -13000.0,
+            100.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_Cordon_0"
+        },
+        {
+          "role": "Cordon",
+          "index": 1,
+          "position": [
+            0.0,
+            -3500.0,
+            100.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_Bank_Cordon_1"
+        },
+        {
+          "role": "Car",
+          "index": 0,
+          "position": [
+            0.0,
+            -1100.0,
+            60.00000238418579
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Arrival",
+          "index": 0,
+          "position": [
+            0.0,
+            -0.0,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Police",
+          "index": 0,
+          "position": [
+            12000.0,
+            -14500.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Police",
+          "index": 1,
+          "position": [
+            12000.0,
+            -11600.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Police",
+          "index": 2,
+          "position": [
+            14500.0,
+            -11300.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            10000.0,
+            -9000.0,
+            6500.0
+          ],
+          "energy": 200000.0,
+          "radius": 3000,
+          "moving": false
+        },
+        {
+          "position": [
+            13500.0,
+            -13000.0,
+            379.9999952316284
+          ],
+          "energy": 1800.0,
+          "radius": 3000,
+          "moving": false
+        },
+        {
+          "position": [
+            15000.0,
+            -13000.0,
+            -64.99999761581421
+          ],
+          "energy": 1800.0,
+          "radius": 3000,
+          "moving": false
+        },
+        {
+          "position": [
+            14000.0,
+            -12000.0,
+            370.0000047683716
+          ],
+          "energy": 1800.0,
+          "radius": 3000,
+          "moving": false
+        },
+        {
+          "position": [
+            14100.0,
+            -12700.0,
+            -64.99999761581421
+          ],
+          "energy": 1000.0,
+          "radius": 3000,
+          "moving": false
+        }
+      ]
+    },
+    "TrainHeist": {
+      "meshes": [
+        "SM_TrainHeist_Environment_0",
+        "SM_TrainHeist_Environment_4"
+      ],
+      "markers": [
+        {
+          "role": "Arrival",
+          "index": 0,
+          "position": [
+            0.0,
+            -0.0,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Car",
+          "index": 0,
+          "position": [
+            1000.0,
+            -1200.0,
+            60.00000238418579
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Crossing",
+          "index": 0,
+          "position": [
+            36000.0,
+            -46000.0,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Police",
+          "index": 0,
+          "position": [
+            37000.0,
+            -48000.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Police",
+          "index": 1,
+          "position": [
+            30000.0,
+            -48500.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Police",
+          "index": 2,
+          "position": [
+            40000.0,
+            -44000.0,
+            94.9999988079071
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "Machinist",
+          "index": 0,
+          "position": [
+            33500.0,
+            -46000.0,
+            234.99999046325684
+          ],
+          "yaw": -0.0
+        },
+        {
+          "role": "TrainBox",
+          "index": 0,
+          "position": [
+            31160.000610351562,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1839.9993896484375,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 1,
+          "position": [
+            31379.998779296875,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1620.001220703125,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 2,
+          "position": [
+            31600.0,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1400.0,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 3,
+          "position": [
+            31820.001220703125,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1179.998779296875,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 4,
+          "position": [
+            32039.999389648438,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -960.0006103515625,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 5,
+          "position": [
+            31160.000610351562,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1839.9993896484375,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 6,
+          "position": [
+            31379.998779296875,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1620.001220703125,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 7,
+          "position": [
+            31600.0,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1400.0,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 8,
+          "position": [
+            31820.001220703125,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -1179.998779296875,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 9,
+          "position": [
+            32039.999389648438,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -960.0006103515625,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 10,
+          "position": [
+            29860.000610351562,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -3139.9993896484375,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 11,
+          "position": [
+            30079.998779296875,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2920.001220703125,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 12,
+          "position": [
+            30300.0,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2700.0,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 13,
+          "position": [
+            30520.001220703125,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2479.998779296875,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 14,
+          "position": [
+            30739.999389648438,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2260.0006103515625,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 15,
+          "position": [
+            29860.000610351562,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -3139.9993896484375,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 16,
+          "position": [
+            30079.998779296875,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2920.001220703125,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 17,
+          "position": [
+            30300.0,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2700.0,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 18,
+          "position": [
+            30520.001220703125,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2479.998779296875,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 19,
+          "position": [
+            30739.999389648438,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -2260.0006103515625,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 20,
+          "position": [
+            28560.000610351562,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4439.9993896484375,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 21,
+          "position": [
+            28779.998779296875,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4220.001220703125,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 22,
+          "position": [
+            29000.0,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4000.0,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 23,
+          "position": [
+            29220.001220703125,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -3779.998779296875,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 24,
+          "position": [
+            29439.999389648438,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -3560.0006103515625,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 25,
+          "position": [
+            28560.000610351562,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4439.9993896484375,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 26,
+          "position": [
+            28779.998779296875,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4220.001220703125,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 27,
+          "position": [
+            29000.0,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4000.0,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 28,
+          "position": [
+            29220.001220703125,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -3779.998779296875,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 29,
+          "position": [
+            29439.999389648438,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -3560.0006103515625,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 30,
+          "position": [
+            27260.000610351562,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5739.9993896484375,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 31,
+          "position": [
+            27479.998779296875,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5520.001220703125,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 32,
+          "position": [
+            27700.0,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5300.0,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 33,
+          "position": [
+            27920.001220703125,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5079.998779296875,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 34,
+          "position": [
+            28139.999389648438,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4860.0006103515625,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 35,
+          "position": [
+            27260.000610351562,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5739.9993896484375,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 36,
+          "position": [
+            27479.998779296875,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5520.001220703125,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 37,
+          "position": [
+            27700.0,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5300.0,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 38,
+          "position": [
+            27920.001220703125,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -5079.998779296875,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 39,
+          "position": [
+            28139.999389648438,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -4860.0006103515625,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 40,
+          "position": [
+            25960.000610351562,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -7039.9993896484375,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 41,
+          "position": [
+            26179.998779296875,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6820.001220703125,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 42,
+          "position": [
+            26400.0,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6600.0,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 43,
+          "position": [
+            26620.001220703125,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6379.998779296875,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 44,
+          "position": [
+            26839.999389648438,
+            -45904.998779296875,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6160.0006103515625,
+            95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 45,
+          "position": [
+            25960.000610351562,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -7039.9993896484375,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 46,
+          "position": [
+            26179.998779296875,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6820.001220703125,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 47,
+          "position": [
+            26400.0,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6600.0,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 48,
+          "position": [
+            26620.001220703125,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6379.998779296875,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainBox",
+          "index": 49,
+          "position": [
+            26839.999389648438,
+            -46095.001220703125,
+            125.0
+          ],
+          "yaw": -0.0,
+          "mesh": "SM_TrainBox",
+          "lid": "SM_TrainBox_Lid",
+          "train_local": [
+            -6160.0006103515625,
+            -95.001220703125,
+            125.0
+          ]
+        },
+        {
+          "role": "TrainRoot",
+          "index": 0,
+          "position": [
+            33000.0,
+            -46000.0,
+            0.0
+          ],
+          "mesh": "SM_HeistTrain"
+        }
+      ],
+      "lights": [
+        {
+          "position": [
+            20000.0,
+            -25000.0,
+            10000.0
+          ],
+          "energy": 500000.0,
+          "radius": 3000,
+          "moving": false
+        },
+        {
+          "position": [
+            31600.0,
+            -46000.0,
+            339.0000104904175
+          ],
+          "energy": 800.0,
+          "radius": 1000,
+          "moving": true
+        },
+        {
+          "position": [
+            30300.0,
+            -46000.0,
+            339.0000104904175
+          ],
+          "energy": 800.0,
+          "radius": 1000,
+          "moving": true
+        },
+        {
+          "position": [
+            29000.0,
+            -46000.0,
+            339.0000104904175
+          ],
+          "energy": 800.0,
+          "radius": 1000,
+          "moving": true
+        },
+        {
+          "position": [
+            27700.0,
+            -46000.0,
+            339.0000104904175
+          ],
+          "energy": 800.0,
+          "radius": 1000,
+          "moving": true
+        },
+        {
+          "position": [
+            26400.0,
+            -46000.0,
+            339.0000104904175
+          ],
+          "energy": 800.0,
+          "radius": 1000,
+          "moving": true
+        }
+      ]
+    }
+  },
+  "vehicle": {
+    "body": "SK_Sedan",
+    "source_sha256": "2f876172f2d5d1d6aec90a78605a17ed993daee071149deb55dd3c51b02fd401",
+    "parts": [
+      {
+        "name": "Door_FR",
+        "mesh": "SM_Sedan_Door_FR",
+        "position": [
+          108.49999189376831,
+          86.40000224113464,
+          64.99999761581421
+        ]
+      },
+      {
+        "name": "Door_RR",
+        "mesh": "SM_Sedan_Door_RR",
+        "position": [
+          -11.400000005960464,
+          86.40000224113464,
+          64.99999761581421
+        ]
+      },
+      {
+        "name": "Door_FL",
+        "mesh": "SM_Sedan_Door_FL",
+        "position": [
+          108.49999189376831,
+          -86.40000224113464,
+          64.99999761581421
+        ]
+      },
+      {
+        "name": "Door_RL",
+        "mesh": "SM_Sedan_Door_RL",
+        "position": [
+          -11.400000005960464,
+          -86.40000224113464,
+          64.99999761581421
+        ]
+      },
+      {
+        "name": "Trunk",
+        "mesh": "SM_Sedan_Trunk",
+        "position": [
+          -156.5999984741211,
+          -0.0,
+          94.74219083786011
+        ]
+      },
+      {
+        "name": "Wheel_RR",
+        "mesh": "SM_Sedan_Wheel_RR",
+        "position": [
+          -150.0,
+          80.0000011920929,
+          33.000001311302185
+        ]
+      },
+      {
+        "name": "Wheel_RL",
+        "mesh": "SM_Sedan_Wheel_RL",
+        "position": [
+          -150.0,
+          -80.0000011920929,
+          33.000001311302185
+        ]
+      },
+      {
+        "name": "Wheel_FR",
+        "mesh": "SM_Sedan_Wheel_FR",
+        "position": [
+          150.0,
+          80.0000011920929,
+          33.000001311302185
+        ]
+      },
+      {
+        "name": "Wheel_FL",
+        "mesh": "SM_Sedan_Wheel_FL",
+        "position": [
+          150.0,
+          -80.0000011920929,
+          33.000001311302185
+        ]
+      },
+      {
+        "name": "Steering",
+        "mesh": "SM_Sedan_Steering",
+        "position": [
+          100.0,
+          -40.00000059604645,
+          100.0
+        ]
+      },
+      {
+        "name": "Clutch",
+        "mesh": "SM_Sedan_Clutch",
+        "position": [
+          117.49999523162842,
+          -60.00000238418579,
+          34.99999940395355
+        ]
+      },
+      {
+        "name": "Brake",
+        "mesh": "SM_Sedan_Brake",
+        "position": [
+          117.49999523162842,
+          -40.00000059604645,
+          34.99999940395355
+        ]
+      },
+      {
+        "name": "Throttle",
+        "mesh": "SM_Sedan_Throttle",
+        "position": [
+          117.49999523162842,
+          -23.000000417232513,
+          34.99999940395355
+        ]
+      },
+      {
+        "name": "Gear",
+        "mesh": "SM_Sedan_Gear",
+        "position": [
+          34.99999940395355,
+          -0.0,
+          51.499998569488525
+        ]
+      },
+      {
+        "name": "Handbrake",
+        "mesh": "SM_Sedan_Handbrake",
+        "position": [
+          5.000000074505806,
+          -7.999999821186066,
+          56.00000023841858
+        ]
+      },
+      {
+        "name": "Ignition",
+        "mesh": "SM_Sedan_Ignition",
+        "position": [
+          94.9999988079071,
+          -20.000000298023224,
+          92.00000166893005
+        ]
+      }
+    ],
+    "markers": {
+      "Seat0": [
+        40.00000059604645,
+        -40.00000059604645,
+        56.00000023841858
+      ],
+      "Entry0": [
+        40.00000059604645,
+        -135.0000023841858,
+        94.9999988079071
+      ],
+      "Seat1": [
+        40.00000059604645,
+        40.00000059604645,
+        56.00000023841858
+      ],
+      "Entry1": [
+        40.00000059604645,
+        135.0000023841858,
+        94.9999988079071
+      ],
+      "Seat2": [
+        -64.99999761581421,
+        -40.00000059604645,
+        56.00000023841858
+      ],
+      "Entry2": [
+        -64.99999761581421,
+        -135.0000023841858,
+        94.9999988079071
+      ],
+      "Seat3": [
+        -64.99999761581421,
+        40.00000059604645,
+        56.00000023841858
+      ],
+      "Entry3": [
+        -64.99999761581421,
+        135.0000023841858,
+        94.9999988079071
+      ],
+      "Camera": [
+        44.999998807907104,
+        -40.00000059604645,
+        126.99999809265137
+      ],
+      "Cargo": [
+        -172.00000286102295,
+        -0.0,
+        55.000001192092896
+      ],
+      "HandL": [
+        100.0,
+        -56.00000023841858,
+        100.0
+      ],
+      "HandR": [
+        100.0,
+        -23.999999463558197,
+        100.0
+      ],
+      "FootClutch": [
+        110.00000238418579,
+        -60.00000238418579,
+        34.99999940395355
+      ],
+      "FootBrake": [
+        110.00000238418579,
+        -40.00000059604645,
+        34.99999940395355
+      ],
+      "FootThrottle": [
+        110.00000238418579,
+        -23.000000417232513,
+        34.99999940395355
+      ]
+    }
+  }
+}

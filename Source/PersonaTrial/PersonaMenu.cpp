@@ -1,4 +1,5 @@
-#include "PersonaMenu.h"
+﻿#include "PersonaMenu.h"
+#include "PersonaProgression.h"
 #include "PersonaFramework.h"
 #include "PersonaOnline.h"
 #include "PersonaSave.h"
@@ -68,7 +69,7 @@ void UPersonaMenu::NativeOnInitialized()
     Contents = WidgetTree->ConstructWidget<UVerticalBox>(); Scroll->AddChild(Contents);
     Status = Print(WidgetTree,TEXT(""),13); Right->AddChildToVerticalBox(Status)->SetPadding(FMargin(4,18,0,0));
     Line(WidgetTree,Page);
-    Page->AddChildToVerticalBox(Print(WidgetTree,TEXT("ФОРМА П-01     /     ПОДПИСЬ СУБЪЕКТА НЕ ТРЕБУЕТСЯ                                               PERSONA  ·  0.11.0"),12));
+    Page->AddChildToVerticalBox(Print(WidgetTree,TEXT("ФОРМА П-01     /     ПОДПИСЬ СУБЪЕКТА НЕ ТРЕБУЕТСЯ                                               PERSONA  ·  0.14.0"),12));
     auto Exit=WidgetTree->ConstructWidget<UButton>();Exit->SetBackgroundColor(FLinearColor(0,0,0,0));
     Exit->AddChild(Print(WidgetTree,TEXT("Прекратить процедуры / Выход"),12));Exit->OnClicked.AddDynamic(this,&ThisClass::Quit);
     Page->AddChildToVerticalBox(Exit)->SetHorizontalAlignment(HAlign_Right);
@@ -125,6 +126,8 @@ void UPersonaMenu::Show(const FString& Page)
     {
         Contents->AddChildToVerticalBox(Print(WidgetTree,TEXT("ПРОЦЕДУРА ВЫПОЛНЯЕТСЯ\n\nМир продолжает работать, пока открыто это меню."),19));
         AddAction(TEXT("Продолжить процедуру"),TEXT("resume"));
+        if(auto Driver=Cast<APersonaPlayerController>(GetOwningPlayer()))AddAction(Driver->bClutchAssist?TEXT("Помощь со сцеплением: включена"):TEXT("Помощь со сцеплением: выключена"),TEXT("clutch_assist"));
+        bool TableHints=true;GConfig->GetBool(TEXT("PersonaTables"),TEXT("Hints"),TableHints,GGameUserSettingsIni);AddAction(TableHints?TEXT("Подсказки за столом: включены"):TEXT("Подсказки за столом: выключены"),TEXT("table_hints"));AddAction(TEXT("Восстановить подсказки за столом"),TEXT("reset_table_hints"));
         AddAction(TEXT("Пригласить Steam-друзей"),TEXT("invite"),GetGameInstance()->GetSubsystem<UPersonaOnline>()->IsSteam());
         AddAction(TEXT("Вернуться к листу назначений"),TEXT("leave"));
         AddAction(TEXT("Прекратить процедуры"),TEXT("quit"));
@@ -161,6 +164,8 @@ void UPersonaMenu::Activate(const FString& Op,int32 Index)
     else if (Op == TEXT("find") || Op == TEXT("refresh")) { Online->Find(); Show(TEXT("find")); }
     else if (Op == TEXT("join")) Online->Join(Index);
     else if (Op == TEXT("leave")) Online->Leave();
+    else if(Op==TEXT("clutch_assist")){if(auto Driver=Cast<APersonaPlayerController>(GetOwningPlayer())){Driver->bClutchAssist=!Driver->bClutchAssist;if(auto C=Cast<APersonaCharacter>(Driver->GetPawn());C && C->Vehicle)C->ServerVehicleAction(TEXT("assist"),Driver->bClutchAssist?1:0);GConfig->SetBool(TEXT("PersonaDriving"),TEXT("ClutchAssist"),Driver->bClutchAssist,GGameUserSettingsIni);GConfig->Flush(false,GGameUserSettingsIni);Show(TEXT("pause"));}}
+    else if(Op==TEXT("table_hints") || Op==TEXT("reset_table_hints")){bool Hints=true;GConfig->GetBool(TEXT("PersonaTables"),TEXT("Hints"),Hints,GGameUserSettingsIni);if(Op==TEXT("table_hints"))Hints=!Hints;else {Hints=true;GConfig->SetInt(TEXT("PersonaTables"),TEXT("SeenHints"),0,GGameUserSettingsIni);}GConfig->SetBool(TEXT("PersonaTables"),TEXT("Hints"),Hints,GGameUserSettingsIni);GConfig->Flush(false,GGameUserSettingsIni);if(auto C=Cast<APersonaCharacter>(GetOwningPlayerPawn());C && C->Interaction->CasinoPanel){C->Interaction->CasinoPanel->HintsEnabled=Hints;if(Op==TEXT("reset_table_hints"))C->Interaction->CasinoPanel->SeenHints=0;}Show(TEXT("pause"));}
     else if (Op == TEXT("resume")) { if (auto PC = Cast<APersonaPlayerController>(GetOwningPlayer())) PC->TogglePauseMenu(); }
     else if(Op==TEXT("invite")) Online->InviteFriends();
     else if (Op == TEXT("quit")) { if (Saves->SaveWorld()) UKismetSystemLibrary::QuitGame(this,GetOwningPlayer(),EQuitPreference::Quit,false); }

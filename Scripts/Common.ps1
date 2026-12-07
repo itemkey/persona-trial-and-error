@@ -3,6 +3,7 @@ param([switch]$SkipEngine)
 $ErrorActionPreference = 'Stop'
 $PersonaProjectRoot = Split-Path -Parent $PSScriptRoot
 $PersonaProjectFile = Join-Path $PersonaProjectRoot 'PersonaTrial.uproject'
+$PersonaBlenderProject = 'E:\creativity\persona\blender_project\persona_01.blend'
 
 function Get-PersonaEngineCandidates([string]$Association) {
     $registered = Get-ItemProperty -Path 'HKCU:\Software\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue

@@ -1,4 +1,9 @@
 #include "PersonaDiagnostics.h"
+#include "PersonaHeists.h"
+#include "PersonaHeistVehicle.h"
+#include "ChaosWheeledVehicleMovementComponent.h"
+#include "PersonaProgression.h"
+#include "PersonaCasinoTables.h"
 #include "PersonaFramework.h"
 #include "PersonaCharacter.h"
 #include "PersonaInteraction.h"
@@ -21,8 +26,11 @@
 #include "Components/Button.h"
 #include "Components/ComboBoxString.h"
 #include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
 #include "Components/EditableTextBox.h"
 #include "Components/WrapBox.h"
+#include "Components/Border.h"
+#include "Components/WidgetSwitcher.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
 #include "Engine/StaticMeshActor.h"
@@ -187,6 +195,14 @@ void UPersonaDiagnostics::Execute(const TSharedPtr<FJsonObject>& Command)
         return;
     }
     if (CommonOp == TEXT("save")) { Saves->SaveWorld(); return; }
+    if(CommonOp==TEXT("restore_legacy_terminal") && Saves->Active && BasePC && BasePC->HasAuthority())
+    {
+        // Opt-in compatibility fixture: exercise a pre-relocation hub record.
+        Saves->SaveWorld();
+        for(auto& Map:Saves->Active->Maps) for(auto& Hub:Map.Hub)
+            if(Hub.Id==TEXT("HubTrialTerminal")) Hub.Transform.SetTranslation(FVector(445,222,0));
+        Saves->RestoreHubObjects();return;
+    }
     if(CommonOp==TEXT("legacy_save") && Saves->Active && BasePC && BasePC->HasAuthority())
     {
         Saves->SaveWorld();
@@ -271,7 +287,84 @@ void UPersonaDiagnostics::Execute(const TSharedPtr<FJsonObject>& Command)
     }
     else if(Op==TEXT("decision")) { if(Command->GetBoolField(TEXT("accept"))) PC->ServerAcceptTrial(Command->HasField(TEXT("trialId")) ? FName(*Command->GetStringField(TEXT("trialId"))) : FName(TEXT("Shooting"))); }
     else if(Op==TEXT("terminal")) PC->ClientTrialTerminal();
+    else if(Op==TEXT("progression"))
+    {
+        if(auto P=APersonaProgression::Get(GetWorld())) {
+            const FString A=Command->GetStringField(TEXT("action"));
+            if(A==TEXT("build")) C->Interaction->ServerBuild(Command->GetNumberField(TEXT("yaw")));
+            else if(A==TEXT("open")) P->OpenCasino(C);
+            else if(A==TEXT("casino")) C->Interaction->ServerCasino(Command->GetStringField(TEXT("round")),Command->GetIntegerField(TEXT("step")),Command->GetStringField(TEXT("move")),Command->GetIntegerField(TEXT("value")));
+            else if(A==TEXT("fixture") && PC->HasAuthority()) {
+                auto& R=P->State.Round;
+                if(Command->HasField(TEXT("installed"))) { P->Installed=Command->GetIntegerField(TEXT("installed"));P->Refresh(); }
+                if(Command->HasField(TEXT("danger"))) R.Danger=Command->GetIntegerField(TEXT("danger"));
+                if(Command->HasField(TEXT("delivered"))) P->Delivered=Command->GetIntegerField(TEXT("delivered"));
+                if(Command->HasField(TEXT("wins"))) P->CasinoWins=Command->GetIntegerField(TEXT("wins"));
+                if(Command->HasField(TEXT("result"))) R.Results={12,2,Command->GetIntegerField(TEXT("result"))};
+            }
+        }
+    }
+    else if(Op==TEXT("heist_fixture") && PC->HasAuthority())
+    {
+        if(auto H=APersonaHeistDirector::Get(GetWorld()))
+        {
+            if(Command->HasField(TEXT("elapsed")))H->State.Elapsed=Command->GetNumberField(TEXT("elapsed"));
+            if(Command->HasField(TEXT("alarm")))H->Alarm(C);
+            if(Command->HasField(TEXT("recon")))H->Recon=Command->GetIntegerField(TEXT("recon"));
+            if(Command->HasField(TEXT("vault"))){H->State.Vault=H->Vault=Command->GetBoolField(TEXT("vault"));}
+            // Opt-in capacity fixture; no normal-game route creates these cars.
+            if(Command->HasField(TEXT("ownedCars")))
+            {
+                const int32 Count=FMath::Clamp(Command->GetIntegerField(TEXT("ownedCars")),0,4);int32 Existing=0;
+                for(TActorIterator<APersonaHeistVehicle>I(GetWorld());I;++I)if(I->Owned)++Existing;
+                for(int32 I=Existing;I<Count;++I){auto V=GetWorld()->SpawnActor<APersonaHeistVehicle>(FVector(-2500,I*600,50),FRotator::ZeroRotator);if(V)V->Owned=true;}
+            }
+            H->Capture();
+        }
+    }
+    else if(Op==TEXT("table"))
+    {
+        if(auto Table=APersonaCasinoTable::Get(GetWorld(),Command->GetIntegerField(TEXT("table"))))
+        {
+            const FString Move=Command->GetStringField(TEXT("move"));const int32 Value=Command->HasField(TEXT("value"))?Command->GetIntegerField(TEXT("value")):0;
+            if(Move==TEXT("fixture") && PC->HasAuthority())
+            {
+                if(Command->HasField(TEXT("deck"))){Table->Record.Deck.Reset();for(auto V:Command->GetArrayField(TEXT("deck")))Table->Record.Deck.Add(V->AsNumber());Table->Record.Cursor=0;}
+                if(Command->HasField(TEXT("results"))){Table->Record.Results.Reset();for(auto V:Command->GetArrayField(TEXT("results")))Table->Record.Results.Add(V->AsNumber());}
+                if(Command->HasField(TEXT("danger")))Table->Record.Danger=Value;
+                if(Command->HasField(TEXT("remaining")))Table->Deadline=GetWorld()->GetGameState()->GetServerWorldTimeSeconds()+Command->GetNumberField(TEXT("remaining"));
+            }
+            else C->Interaction->ServerCasino(TEXT("table:")+FString::FromInt(Table->TableIndex),Command->HasField(TEXT("revision"))?Command->GetIntegerField(TEXT("revision")):Table->Revision,Move,Value);
+        }
+    }
+    else if(Op==TEXT("table_packet"))
+    {if(auto T=APersonaCasinoTable::Get(GetWorld(),Command->GetIntegerField(TEXT("table"))))C->Interaction->ServerTableDrop(T,Command->GetStringField(TEXT("hand")),Command->GetIntegerField(TEXT("revision")),FCString::Atoi64(*Command->GetStringField(TEXT("request"))),FName(*Command->GetStringField(TEXT("role"))),Command->GetIntegerField(TEXT("index")),Command->GetIntegerField(TEXT("amount")),FVector(Command->GetNumberField(TEXT("x")),Command->GetNumberField(TEXT("y")),Command->GetNumberField(TEXT("z"))));}
+    else if(Op==TEXT("vehicle"))
+    {
+        auto Car=APersonaHeistVehicle::Find(GetWorld(),Command->GetStringField(TEXT("id")));const FString Action=Command->GetStringField(TEXT("action"));
+        if(Car && PC->HasAuthority())
+        {
+            if(Action==TEXT("place")){Car->GetVehicleMovementComponent()->DestroyPhysicsState();Car->GetMesh()->SetPhysicsLinearVelocity(FVector::ZeroVector);Car->GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);Car->SetActorLocationAndRotation(FVector(Command->GetNumberField(TEXT("x")),Command->GetNumberField(TEXT("y")),Command->GetNumberField(TEXT("z"))),FRotator(0,Command->GetNumberField(TEXT("yaw")),0),false,nullptr,ETeleportType::TeleportPhysics);Car->GetVehicleMovementComponent()->RecreatePhysicsState();}
+            else if(Action==TEXT("seat")){APersonaCharacter* Rider=C;if(Command->HasField(TEXT("actor")))for(TActorIterator<APersonaCharacter>I(GetWorld());I;++I)if(I->GetName()==Command->GetStringField(TEXT("actor")))Rider=*I;Car->Enter(Rider,Command->GetIntegerField(TEXT("seat")));}
+            else if(Action==TEXT("panel"))Car->Panel(C);
+        }
+        if(Action==TEXT("control"))C->ServerVehicleAction(Command->GetStringField(TEXT("move")),Command->GetIntegerField(TEXT("value")));
+    }
+    else if(Op==TEXT("drive") && PC->HasAuthority() && C->Vehicle && C->VehicleSeat==0)
+    {
+        auto Car=C->Vehicle;
+        if(Command->HasField(TEXT("clear")) && Command->GetBoolField(TEXT("clear")))
+        {Car->Tags.Remove(TEXT("PersonaDiagnosticDrive"));Car->Input=FPersonaVehicleInput();Car->Handbrake=true;}
+        else
+        {
+            Car->Tags.AddUnique(TEXT("PersonaDiagnosticDrive"));FPersonaVehicleInput Input;
+            Input.Throttle=Command->GetNumberField(TEXT("throttle"));Input.Brake=Command->GetNumberField(TEXT("brake"));Input.Clutch=Command->GetNumberField(TEXT("clutch"));Input.Steering=Command->GetNumberField(TEXT("steer"));
+            C->ServerDrive(Car,Input,Car->LastInputSequence+1);
+        }
+    }
+    else if(Op==TEXT("abort_heist"))PC->ServerAbortHeist();
     else if(Op==TEXT("admin_give")) PC->ServerGiveItem(Command->GetStringField(TEXT("item")),Command->GetIntegerField(TEXT("quantity")));
+    else if(Op==TEXT("admin_action")) PC->ServerAdminAction(Command->GetStringField(TEXT("action")),Command->HasField(TEXT("argument"))?Command->GetStringField(TEXT("argument")):FString(),Command->HasField(TEXT("value"))?Command->GetIntegerField(TEXT("value")):0,Command->HasField(TEXT("player"))?Command->GetIntegerField(TEXT("player")):-1);
     else if(Op==TEXT("npc_drop_fixture") && PC->HasAuthority())
     {
         for(TActorIterator<APersonaCharacter> It(GetWorld());It;++It) if(It->bNPC && It->IsAlive() && It->GetName()==Command->GetStringField(TEXT("actor")))
@@ -285,15 +378,38 @@ void UPersonaDiagnostics::Execute(const TSharedPtr<FJsonObject>& Command)
             }
         }
     }
+    else if(Op==TEXT("admin_select"))
+    {
+        TArray<UUserWidget*> Panels;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this,Panels,UPersonaPanel::StaticClass(),false);
+        for(auto W:Panels){auto P=CastChecked<UPersonaPanel>(W);const FString Field=Command->GetStringField(TEXT("field"));
+            if(Field==TEXT("trial"))P->AdminTrials->SetSelectedIndex(P->AdminTrialIds.IndexOfByKey(Command->GetStringField(TEXT("id"))));
+            else if(Field==TEXT("car"))P->AdminCars->SetSelectedIndex(P->AdminCarIds.IndexOfByKey(Command->GetStringField(TEXT("id"))));
+            else if(Field==TEXT("player"))P->AdminPlayers->SetSelectedIndex(P->AdminPlayerIds.IndexOfByKey(Command->GetIntegerField(TEXT("id"))));}
+    }
     else if(Op==TEXT("ui_text"))
     {
+        if(Command->GetStringField(TEXT("field"))==TEXT("casino_amount"))
+        {
+            if(auto P=C->Interaction->CasinoPanel;P && P->TableAmount){P->TableAmount->SetText(FText::FromString(Command->GetStringField(TEXT("text"))));P->TableAmount->OnTextChanged.Broadcast(P->TableAmount->GetText());P->TableAmount->SetKeyboardFocus();}return;
+        }
         TArray<UUserWidget*> Panels;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this,Panels,UPersonaPanel::StaticClass(),false);
         for(auto W:Panels)
         {
             auto Panel=CastChecked<UPersonaPanel>(W);const FString Field=Command->GetStringField(TEXT("field"));
             auto Input=Field==TEXT("trial") ? Panel->TrialSearch : Field==TEXT("item") ? Panel->ItemSearch : Panel->ConsoleInput;
-            Input->SetText(FText::FromString(Command->GetStringField(TEXT("text"))));Input->OnTextChanged.Broadcast(Input->GetText());Input->SetKeyboardFocus();
+            if(!Input)continue;Input->SetText(FText::FromString(Command->GetStringField(TEXT("text"))));Input->OnTextChanged.Broadcast(Input->GetText());Input->SetKeyboardFocus();
             if(Command->HasField(TEXT("commit")) && Command->GetBoolField(TEXT("commit"))) Input->OnTextCommitted.Broadcast(Input->GetText(),ETextCommit::OnEnter);
+        }
+    }
+    else if(Op==TEXT("pointer") && FSlateApplication::IsInitialized())
+    {
+        TArray<UUserWidget*> Panels;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this,Panels,UPersonaPanel::StaticClass(),false);
+        if(Panels.Num())
+        {
+            UWidget* Surface=C->Interaction->CasinoPanel && (C->Interaction->CasinoPanel->TableMode || C->Interaction->CasinoPanel->CashierMode)?static_cast<UWidget*>(C->Interaction->CasinoPanel.Get()):static_cast<UWidget*>(Panels[0]);
+            const FVector2D At=Surface->GetCachedGeometry().LocalToAbsolute(FVector2D(Command->GetNumberField(TEXT("x")),Command->GetNumberField(TEXT("y"))));const bool Down=Command->HasField(TEXT("held")) && Command->GetBoolField(TEXT("held"));const FKey Button=Command->HasField(TEXT("button")) && Command->GetStringField(TEXT("button"))==TEXT("right")?EKeys::RightMouseButton:EKeys::LeftMouseButton;TSet<FKey> Buttons;if(Down)Buttons.Add(Button);
+            static FVector2D LastDiagnosticPointer=At;FPointerEvent Event(0,0,At,LastDiagnosticPointer,Buttons,Button,Command->HasField(TEXT("wheel"))?Command->GetNumberField(TEXT("wheel")):0,FModifierKeysState());LastDiagnosticPointer=At;const FString Action=Command->GetStringField(TEXT("action"));
+            if(Action==TEXT("down"))FSlateApplication::Get().ProcessMouseButtonDownEvent(nullptr,Event);else if(Action==TEXT("up"))FSlateApplication::Get().ProcessMouseButtonUpEvent(Event);else if(Action==TEXT("wheel"))FSlateApplication::Get().ProcessMouseWheelOrGestureEvent(Event,nullptr);else FSlateApplication::Get().ProcessMouseMoveEvent(Event);
         }
     }
     else if(Op==TEXT("ui_click"))
@@ -566,6 +682,7 @@ void UPersonaDiagnostics::Execute(const TSharedPtr<FJsonObject>& Command)
             {
                 Other->GetPawn()->TeleportTo(FVector(Command->GetNumberField(TEXT("x")),Command->GetNumberField(TEXT("y")),Command->GetNumberField(TEXT("z"))),
                     FRotator(0,Command->GetNumberField(TEXT("yaw")),0),false,true);
+                if(auto Placed=Cast<APersonaCharacter>(Other->GetPawn())) { Placed->SetBase(static_cast<FMovementBaseInterfaceData*>(nullptr));Placed->GetCharacterMovement()->StopMovementImmediately(); }
                 const FRotator View(Command->GetNumberField(TEXT("pitch")),Command->GetNumberField(TEXT("yaw")),0);
                 Other->SetControlRotation(View); Other->ClientSetRotation(View,true);
             }
@@ -585,6 +702,75 @@ void UPersonaDiagnostics::Snapshot()
     auto PC=GetGameInstance()->GetFirstLocalPlayerController();
     auto GS=World->GetGameState<APersonaGameState>();
     Root->SetStringField(TEXT("map"),World->GetMapName());
+    if(auto P=APersonaProgression::Get(World)) {
+        auto V=MakeShared<FJsonObject>();V->SetNumberField(TEXT("installed"),P->Installed);V->SetNumberField(TEXT("delivered"),P->Delivered);V->SetNumberField(TEXT("wins"),P->CasinoWins);V->SetStringField(TEXT("position"),P->GetActorLocation().ToString());
+        if(PC && PC->HasAuthority()){const auto& R=P->State.Round;V->SetStringField(TEXT("round"),R.Id);V->SetNumberField(TEXT("step"),R.Step);V->SetBoolField(TEXT("done"),R.Done);V->SetStringField(TEXT("game"),R.Game);V->SetStringField(TEXT("owner"),R.Owner);V->SetNumberField(TEXT("escrow"),R.Escrow);V->SetStringField(TEXT("message"),R.Message);V->SetStringField(TEXT("reward"),P->State.RewardItem);}
+        Root->SetObjectField(TEXT("progression"),V);
+    }
+
+    if(auto H=APersonaHeistDirector::Get(World))
+    {
+        auto V=MakeShared<FJsonObject>();V->SetNumberField(TEXT("recon"),H->Recon);V->SetBoolField(TEXT("vault"),H->Vault);V->SetBoolField(TEXT("breached"),H->Breached);V->SetBoolField(TEXT("cordon"),H->Cordon);V->SetBoolField(TEXT("police"),H->Police);V->SetStringField(TEXT("status"),H->Status);V->SetNumberField(TEXT("trainX"),H->TrainX);
+        if(PC->HasAuthority()){V->SetNumberField(TEXT("elapsed"),H->State.Elapsed);V->SetNumberField(TEXT("callAt"),H->State.CallAt);V->SetNumberField(TEXT("policeAt"),H->State.PoliceAt);V->SetNumberField(TEXT("winningBox"),H->State.WinningBox);V->SetNumberField(TEXT("opened"),H->State.OpenedBoxes.Num());V->SetBoolField(TEXT("missed"),H->State.TrainMissed);V->SetBoolField(TEXT("stopped"),H->State.TrainStopped);V->SetStringField(TEXT("driver"),H->State.DriverId);}
+        if(PC->HasAuthority())V->SetBoolField(TEXT("alarm"),H->State.Alarm);
+        Root->SetObjectField(TEXT("heist"),V);
+    }
+    TArray<TSharedPtr<FJsonValue>> Cars,HeistPoints;
+    for(TActorIterator<APersonaHeistVehicle>I(World);I;++I)
+    {
+        auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("id"),I->VehicleId);V->SetStringField(TEXT("actor"),I->GetName());V->SetStringField(TEXT("position"),I->GetActorLocation().ToString());V->SetStringField(TEXT("rotation"),I->GetActorRotation().ToString());V->SetStringField(TEXT("velocity"),I->GetVelocity().ToString());V->SetNumberField(TEXT("rpm"),I->RPM);V->SetNumberField(TEXT("gear"),I->Gear);V->SetNumberField(TEXT("mass"),I->GetMesh()->GetMass());V->SetBoolField(TEXT("engine"),I->Engine);V->SetBoolField(TEXT("handbrake"),I->Handbrake);V->SetBoolField(TEXT("owned"),I->Owned);V->SetBoolField(TEXT("locked"),I->Locked);V->SetBoolField(TEXT("mounted"),I->LiftMounted);V->SetBoolField(TEXT("physics"),I->GetMesh()->IsSimulatingPhysics());V->SetNumberField(TEXT("throttle"),I->Input.Throttle);V->SetNumberField(TEXT("clutch"),I->Input.Clutch);
+        TArray<FName> Bones;I->GetMesh()->GetBoneNames(Bones);TArray<TSharedPtr<FJsonValue>> Names,WheelStates;
+        for(auto Bone:Bones){auto B=MakeShared<FJsonObject>();B->SetStringField(TEXT("bone"),Bone.ToString());B->SetStringField(TEXT("position"),I->GetMesh()->GetBoneLocation(Bone).ToString());Names.Add(MakeShared<FJsonValueObject>(B));}V->SetArrayField(TEXT("bones"),Names);
+        auto Movement=CastChecked<UChaosWheeledVehicleMovementComponent>(I->GetVehicleMovementComponent());
+        for(int32 Index=0;Index<Movement->Wheels.Num();++Index){const auto& W=Movement->GetWheelState(Index);auto B=MakeShared<FJsonObject>();B->SetBoolField(TEXT("contact"),W.bInContact);B->SetStringField(TEXT("at"),W.ContactPoint.ToString());B->SetNumberField(TEXT("torque"),W.DriveTorque);B->SetNumberField(TEXT("spring"),W.SpringForce);WheelStates.Add(MakeShared<FJsonValueObject>(B));}V->SetArrayField(TEXT("wheels"),WheelStates);
+        TArray<TSharedPtr<FJsonValue>> Occupants,Cargo;for(auto Rider:I->Seats)Occupants.Add(MakeShared<FJsonValueString>(GetNameSafe(Rider)));V->SetArrayField(TEXT("seats"),Occupants);
+        for(const auto& Entry:I->Loot->Items){auto E=MakeShared<FJsonObject>();E->SetStringField(TEXT("id"),Entry.Id);E->SetStringField(TEXT("definition"),Entry.Definition);E->SetNumberField(TEXT("quantity"),Entry.Quantity);Cargo.Add(MakeShared<FJsonValueObject>(E));}V->SetArrayField(TEXT("cargo"),Cargo);
+        if(PC->HasAuthority()){V->SetNumberField(TEXT("hackPhase"),I->HackPhase);V->SetNumberField(TEXT("hackStep"),I->HackStep);V->SetNumberField(TEXT("panelRevision"),I->PanelRevision);TArray<TSharedPtr<FJsonValue>> Seq;for(auto Value:I->HackSequence)Seq.Add(MakeShared<FJsonValueNumber>(Value));V->SetArrayField(TEXT("hackSequence"),Seq);}
+        Cars.Add(MakeShared<FJsonValueObject>(V));
+    }
+    for(TActorIterator<APersonaHeistPoint>I(World);I;++I){auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("role"),I->PointRole.ToString());V->SetStringField(TEXT("actor"),I->GetName());V->SetNumberField(TEXT("index"),I->Index);V->SetStringField(TEXT("position"),I->GetActorLocation().ToString());V->SetBoolField(TEXT("open"),I->Open);HeistPoints.Add(MakeShared<FJsonValueObject>(V));}
+    Root->SetArrayField(TEXT("vehicles"),Cars);Root->SetArrayField(TEXT("heistPoints"),HeistPoints);
+    TArray<TSharedPtr<FJsonValue>> Tables;
+    for(TActorIterator<APersonaCasinoTable>I(World);I;++I)
+    {
+        auto V=MakeShared<FJsonObject>();V->SetNumberField(TEXT("index"),I->TableIndex);V->SetStringField(TEXT("kind"),I->Kind.ToString());V->SetStringField(TEXT("game"),I->Game.ToString());V->SetStringField(TEXT("round"),I->RoundId);V->SetNumberField(TEXT("revision"),I->Revision);V->SetNumberField(TEXT("phase"),I->Phase);V->SetNumberField(TEXT("pot"),I->Pot);V->SetNumberField(TEXT("turn"),I->TurnSeat);V->SetStringField(TEXT("position"),I->GetActorLocation().ToString());V->SetNumberField(TEXT("remaining"),FMath::Max(0.f,I->Deadline-World->GetGameState()->GetServerWorldTimeSeconds()));
+        TArray<TSharedPtr<FJsonValue>> Seats;for(const auto& P:I->VisiblePlayers){auto S=MakeShared<FJsonObject>();S->SetStringField(TEXT("id"),P.Id);S->SetNumberField(TEXT("seat"),P.Seat);S->SetBoolField(TEXT("ready"),P.Ready);S->SetBoolField(TEXT("inRound"),P.InRound);S->SetNumberField(TEXT("cards"),P.Cards);S->SetNumberField(TEXT("pending"),P.Pending);S->SetNumberField(TEXT("outcome"),P.Outcome);S->SetNumberField(TEXT("stack"),P.Stack);S->SetNumberField(TEXT("contribution"),P.Contribution);S->SetBoolField(TEXT("allIn"),P.AllIn);S->SetStringField(TEXT("lastAction"),P.LastAction);S->SetStringField(TEXT("name"),P.Name);Seats.Add(MakeShared<FJsonValueObject>(S));}V->SetArrayField(TEXT("seats"),Seats);V->SetNumberField(TEXT("duelStage"),I->DuelStage);V->SetStringField(TEXT("duelOwner"),I->DuelActiveOwner);V->SetNumberField(TEXT("duelEnd"),I->DuelStageEnd);V->SetNumberField(TEXT("diceEnd"),I->DiceRollEnd);V->SetStringField(TEXT("duelGun"),I->DuelWeaponPose().GetLocation().ToString());Tables.Add(MakeShared<FJsonValueObject>(V));
+    }
+    Root->SetArrayField(TEXT("tables"),Tables);
+    TArray<TSharedPtr<FJsonValue>> TableObjects;
+    for(TActorIterator<APersonaCasinoPiece> I(World);I;++I)if(I->Table || I->Cashier)
+    {
+        auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("actor"),I->GetName());V->SetStringField(TEXT("role"),I->PieceRole.ToString());V->SetNumberField(TEXT("seat"),I->Seat);V->SetNumberField(TEXT("table"),I->Table?I->Table->TableIndex:-1);V->SetNumberField(TEXT("value"),I->Value);V->SetNumberField(TEXT("amount"),I->Amount);V->SetStringField(TEXT("position"),I->Mesh->GetComponentLocation().ToString());
+        V->SetNumberField(TEXT("publicFace"),I->PublicFace);V->SetStringField(TEXT("owner"),I->OwnerId);V->SetStringField(TEXT("mesh"),GetNameSafe(I->Mesh->GetStaticMesh()));V->SetStringField(TEXT("bottom"),(I->Mesh->Bounds.Origin-I->Mesh->Bounds.BoxExtent).ToString());V->SetStringField(TEXT("rotation"),I->Mesh->GetComponentRotation().ToString());
+        FVector2D At;if(PC->ProjectWorldLocationToScreen(I->Mesh->GetComponentLocation(),At))if(auto Pawn=Cast<APersonaCharacter>(PC->GetPawn());Pawn && Pawn->Interaction->CasinoPanel){int32 X,Y;PC->GetViewportSize(X,Y);const auto Size=Pawn->Interaction->CasinoPanel->GetCachedGeometry().GetLocalSize();At*=Size/FVector2D(FMath::Max(1,X),FMath::Max(1,Y));V->SetNumberField(TEXT("x"),At.X);V->SetNumberField(TEXT("y"),At.Y);}
+        TableObjects.Add(MakeShared<FJsonValueObject>(V));
+    }
+    Root->SetArrayField(TEXT("tableObjects"),TableObjects);
+    TArray<TSharedPtr<FJsonValue>> TableTargets;
+    if(auto Pawn=Cast<APersonaCharacter>(PC->GetPawn());Pawn && Pawn->Interaction->CasinoPanel)
+    {
+        int32 X,Y;PC->GetViewportSize(X,Y);const auto Size=Pawn->Interaction->CasinoPanel->GetCachedGeometry().GetLocalSize();
+        auto Target=[&](int32 Table,int32 Seat,const FString& Name,FVector Point){FVector2D At;if(!PC->ProjectWorldLocationToScreen(Point,At))return;At*=Size/FVector2D(FMath::Max(1,X),FMath::Max(1,Y));auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("name"),Name);V->SetNumberField(TEXT("table"),Table);V->SetNumberField(TEXT("seat"),Seat);V->SetNumberField(TEXT("x"),At.X);V->SetNumberField(TEXT("y"),At.Y);TableTargets.Add(MakeShared<FJsonValueObject>(V));};
+        for(TActorIterator<APersonaCasinoTable>I(World);I;++I)for(int32 Seat=0;Seat<4;++Seat){Target(I->TableIndex,Seat,TEXT("rack"),I->GetActorTransform().TransformPosition(I->RackPoint(Seat)));Target(I->TableIndex,Seat,TEXT("wager"),I->GetActorTransform().TransformPosition(I->WagerPoint(Seat)));Target(I->TableIndex,Seat,TEXT("dealer"),I->Dealer->GetComponentLocation()+FVector(0,0,120));Target(I->TableIndex,Seat,TEXT("muck"),I->GetActorTransform().TransformPosition(FVector(0,-62,82.2f)));}
+        for(TActorIterator<APersonaCasinoCashier>I(World);I;++I){Target(-1,-1,TEXT("cashier"),I->GetActorTransform().TransformPosition(I->CounterOffset));Target(-1,-1,TEXT("clerk"),I->Clerk->GetSocketLocation(TEXT("spine_02")));}
+    }
+    Root->SetArrayField(TEXT("tableTargets"),TableTargets);
+    if(auto Pawn=Cast<APersonaCharacter>(PC->GetPawn());Pawn && Pawn->Interaction->CasinoPanel && Pawn->Interaction->CasinoPanel->CashierMode){auto Panel=Pawn->Interaction->CasinoPanel;auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("dialog"),Panel->DialogKind);V->SetBoolField(TEXT("waiting"),Panel->WaitingTable);V->SetStringField(TEXT("hover"),Panel->HoverPiece?Panel->HoverPiece->PieceRole.ToString():FString());V->SetStringField(TEXT("drag"),Panel->DragPiece?Panel->DragPiece->PieceRole.ToString():FString());V->SetNumberField(TEXT("amount"),Panel->SelectedAmount);V->SetNumberField(TEXT("epoch"),Panel->DragEpoch);Root->SetObjectField(TEXT("cashierUI"),V);}
+    if(auto Pawn=Cast<APersonaCharacter>(PC->GetPawn());Pawn && Pawn->Interaction->CasinoPanel && (Pawn->Interaction->CasinoPanel->TableMode || Pawn->Interaction->CasinoPanel->CashierMode))
+    {
+        auto Panel=Pawn->Interaction->CasinoPanel;TArray<TSharedPtr<FJsonValue>> Buttons;
+        auto SessionButtons=Panel->DialogKind.IsEmpty()?Panel->TableButtons:Panel->DialogButtons;if(Panel->DialogKind.IsEmpty())SessionButtons.Append(Panel->ExchangeControls);for(auto Button:SessionButtons)if(Button && Button->GetVisibility()!=ESlateVisibility::Collapsed)
+        {
+            const auto G=Button->GetCachedGeometry();const auto At=Panel->GetCachedGeometry().AbsoluteToLocal(G.LocalToAbsolute(G.GetLocalSize()*.5f));auto B=MakeShared<FJsonObject>();B->SetBoolField(TEXT("enabled"),Button->Control && Button->Control->GetIsEnabled());B->SetStringField(TEXT("label"),Button->Caption?Button->Caption->GetText().ToString():FString());B->SetStringField(TEXT("action"),Button->Action);B->SetNumberField(TEXT("value"),Button->Value);B->SetNumberField(TEXT("x"),At.X);B->SetNumberField(TEXT("y"),At.Y);B->SetNumberField(TEXT("width"),G.GetLocalSize().X);Buttons.Add(MakeShared<FJsonValueObject>(B));
+        }
+        Root->SetArrayField(TEXT("casinoButtons"),Buttons);
+    }
+    if(auto Pawn=Cast<APersonaCharacter>(PC->GetPawn());Pawn && Pawn->Interaction->CasinoPanel && Pawn->Interaction->CasinoPanel->TableMode){auto CP=Pawn->Interaction->CasinoPanel;auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("id"),CP->RoundId);V->SetNumberField(TEXT("revision"),CP->Step);V->SetStringField(TEXT("mode"),CP->AmountMode);V->SetBoolField(TEXT("waiting"),CP->WaitingTable);V->SetBoolField(TEXT("inspect"),CP->InspectCards);V->SetStringField(TEXT("hover"),CP->HoverPiece?CP->HoverPiece->GetName():FString());V->SetStringField(TEXT("pointer"),CP->TablePointer.ToString());V->SetBoolField(TEXT("look"),CP->TableLook);V->SetBoolField(TEXT("publicInspect"),CP->InspectPublic);V->SetStringField(TEXT("inspectionMin"),CP->InspectionMin.ToString());V->SetStringField(TEXT("inspectionMax"),CP->InspectionMax.ToString());V->SetStringField(TEXT("title"),CP->InspectionTitle.ToString());V->SetStringField(TEXT("playerTitle"),CP->InspectionPlayerTitle.ToString());V->SetStringField(TEXT("hint"),CP->SessionHint?CP->SessionHint->GetText().ToString():FString());V->SetStringField(TEXT("status"),CP->SessionStatus?CP->SessionStatus->GetText().ToString():FString());V->SetStringField(TEXT("feedback"),CP->TableResponse?CP->TableResponse->GetText().ToString():FString());TArray<TSharedPtr<FJsonValue>> Preview;for(auto Mesh:CP->InspectionMeshes)if(IsValid(Mesh)){auto B=MakeShared<FJsonObject>();B->SetStringField(TEXT("mesh"),GetNameSafe(Mesh->GetStaticMesh()));B->SetBoolField(TEXT("visible"),Mesh->IsVisible());B->SetStringField(TEXT("rotation"),Mesh->GetComponentRotation().ToString());Preview.Add(MakeShared<FJsonValueObject>(B));}V->SetArrayField(TEXT("preview"),Preview);V->SetStringField(TEXT("dialog"),CP->DialogKind);if(CP->TableData)V->SetObjectField(TEXT("view"),CP->TableData);
+        if(CP->InspectPublic && CP->TableData && CP->TableData->GetStringField(TEXT("game"))==TEXT("roulette")){TArray<TSharedPtr<FJsonValue>> Cells;int32 X,Y;PC->GetViewportSize(X,Y);const FVector2D Scale=CP->GetCachedGeometry().GetLocalSize()/FVector2D(X,Y);for(int32 Choice=0;Choice<=40;++Choice){const FVector Centre=Choice==0?FVector(-47,0,.7f):Choice<=36?FVector(-40+(Choice-1)/3*6.9f,10-(Choice-1)%3*10,.7f):FVector(-30+(Choice-37)*19,19,.7f);FVector2D At;if(PC->ProjectWorldLocationToScreen(CP->InspectionTransform.TransformPosition(Centre),At)){At*=Scale;auto B=MakeShared<FJsonObject>();B->SetNumberField(TEXT("value"),Choice);B->SetNumberField(TEXT("x"),At.X);B->SetNumberField(TEXT("y"),At.Y);Cells.Add(MakeShared<FJsonValueObject>(B));}}V->SetArrayField(TEXT("rouletteCells"),Cells);}
+        Root->SetObjectField(TEXT("tableUI"),V);}
+
+    TArray<TSharedPtr<FJsonValue>> CardFaces;for(TActorIterator<APersonaCasinoPiece>I(World);I;++I)if(I->PieceRole==TEXT("Card")){auto V=MakeShared<FJsonObject>();V->SetNumberField(TEXT("table"),I->Table?I->Table->TableIndex:-1);V->SetStringField(TEXT("owner"),I->OwnerId);V->SetStringField(TEXT("actor"),I->GetName());V->SetStringField(TEXT("position"),I->GetActorLocation().ToString());V->SetNumberField(TEXT("index"),I->Value);V->SetNumberField(TEXT("seat"),I->Seat);V->SetNumberField(TEXT("public"),I->PublicFace);V->SetNumberField(TEXT("private"),I->PrivateFace);CardFaces.Add(MakeShared<FJsonValueObject>(V));}Root->SetArrayField(TEXT("cardFaces"),CardFaces);
+    if(auto Pawn=Cast<APersonaCharacter>(PC->GetPawn());Pawn && Pawn->Interaction->CasinoPanel && Pawn->Interaction->CasinoPanel->LockMode){auto CP=Pawn->Interaction->CasinoPanel;auto V=MakeShared<FJsonObject>();V->SetStringField(TEXT("id"),CP->RoundId);V->SetNumberField(TEXT("phase"),CP->LockPhase);V->SetNumberField(TEXT("angle"),CP->PickAngle);V->SetNumberField(TEXT("turn"),CP->PlugTurn);V->SetNumberField(TEXT("strain"),CP->LockStrain);V->SetNumberField(TEXT("clock"),CP->LockClock);Root->SetObjectField(TEXT("lock"),V);}
     Root->SetStringField(TEXT("utc"),FDateTime::UtcNow().ToIso8601());
     Root->SetStringField(TEXT("captureDirectory"),CaptureDirectory); Root->SetBoolField(TEXT("recording"),CaptureDuration>0); Root->SetNumberField(TEXT("captureFrames"),CaptureTimes.Num());
     Root->SetStringField(TEXT("status"),CastChecked<UPersonaGameInstance>(GetGameInstance())->Status);
@@ -612,7 +798,22 @@ void UPersonaDiagnostics::Snapshot()
         auto Panel=CastChecked<UPersonaPanel>(W);auto UI=MakeShared<FJsonObject>();
         TArray<TSharedPtr<FJsonValue>> Trials;for(auto Id:Panel->TrialIds) Trials.Add(MakeShared<FJsonValueString>(Id.ToString()));UI->SetArrayField(TEXT("trials"),Trials);
         UI->SetStringField(TEXT("selected"),Panel->SelectedTrial.ToString());UI->SetNumberField(TEXT("icons"),Panel->FindsRow->GetChildrenCount());
+        TArray<TSharedPtr<FJsonValue>> Rows;
+        for(auto Child:Panel->TrialList->GetAllChildren()) if(auto Row=Cast<UPersonaTrialRow>(Child))
+        {
+            auto Info=MakeShared<FJsonObject>();Info->SetStringField(TEXT("id"),Row->TrialId.ToString());Info->SetStringField(TEXT("widget"),Row->GetName());Info->SetStringField(TEXT("title"),Row->Title);
+            const auto& G=Row->GetCachedGeometry();Info->SetNumberField(TEXT("y"),G.LocalToAbsolute(FVector2D::ZeroVector).Y);Info->SetNumberField(TEXT("bottom"),G.LocalToAbsolute(G.GetLocalSize()).Y);Info->SetNumberField(TEXT("height"),G.GetLocalSize().Y);
+            TArray<UWidget*> Widgets;Row->WidgetTree->GetAllWidgets(Widgets);
+            for(auto Widget:Widgets) if(auto Label=Cast<UTextBlock>(Widget)) Info->SetNumberField(TEXT("textHeight"),Label->GetDesiredSize().Y);
+            Rows.Add(MakeShared<FJsonValueObject>(Info));
+        }
+        UI->SetArrayField(TEXT("trialRows"),Rows);UI->SetStringField(TEXT("panelSize"),Panel->GetCachedGeometry().GetLocalSize().ToString());
+        UI->SetBoolField(TEXT("acceptEnabled"),Panel->AcceptTrialButton->GetIsEnabled());
         UI->SetNumberField(TEXT("adminItems"),Panel->ItemPaths.Num());UI->SetStringField(TEXT("console"),Panel->ConsoleOutput->GetText().ToString());
+        UI->SetNumberField(TEXT("adminPages"),Panel->AdminPages->GetChildrenCount());UI->SetNumberField(TEXT("adminPage"),Panel->AdminPages->GetActiveWidgetIndex());
+        UI->SetStringField(TEXT("adminStatus"),Panel->AdminStatus->GetText().ToString());UI->SetStringField(TEXT("adminResult"),GamePC?GamePC->AdminResult:FString());
+        UI->SetNumberField(TEXT("adminTrials"),Panel->AdminTrialIds.Num());
+        UI->SetStringField(TEXT("adminFrameSize"),Panel->AdminFrame->GetCachedGeometry().GetLocalSize().ToString());
         Root->SetObjectField(TEXT("ui"),UI);
     }
     Root->SetStringField(TEXT("viewPosition"),PC->PlayerCameraManager->GetCameraLocation().ToString());
@@ -663,6 +864,7 @@ void UPersonaDiagnostics::Snapshot()
     }
     auto Saves = GetGameInstance()->GetSubsystem<UPersonaSaveSubsystem>();
     Root->SetStringField(TEXT("sector"),Saves->Active ? Saves->Active->Slot : TEXT(""));
+    Root->SetBoolField(TEXT("adminUsed"),Saves->Active && Saves->Active->AdminUsed);
     Root->SetNumberField(TEXT("saveVersion"),Saves->Active ? Saves->Active->Version : 0);
     Root->SetBoolField(TEXT("panelOpen"),GamePC && GamePC->IsPanelOpen());
     Root->SetStringField(TEXT("saveError"),Saves->LastError);
@@ -715,6 +917,7 @@ void UPersonaDiagnostics::Snapshot()
         Item->SetStringField(TEXT("actor"),It->GetName());
         Item->SetNumberField(TEXT("id"),State ? State->GetPlayerId() : -1);
         Item->SetBoolField(TEXT("npc"),It->bNPC);
+        Item->SetBoolField(TEXT("adminGod"),It->bAdminGod);Item->SetBoolField(TEXT("adminFly"),It->bAdminFly);Item->SetBoolField(TEXT("adminVitals"),It->bAdminFreezeVitals);
         Item->SetBoolField(TEXT("offline"),It->bOffline);
         Item->SetBoolField(TEXT("dead"),It->bDead); Item->SetBoolField(TEXT("spectator"),It->bSpectator); Item->SetBoolField(TEXT("transit"),It->bTransit);
         Item->SetBoolField(TEXT("climbing"),It->Traversal.Active);
@@ -794,7 +997,7 @@ void UPersonaDiagnostics::Snapshot()
         TArray<TSharedPtr<FJsonValue>> BodyLoot;
         for(const auto& R:It->Loot->AllItems()) { auto Entry=MakeShared<FJsonObject>(); Entry->SetStringField(TEXT("id"),R.Id); Entry->SetStringField(TEXT("definition"),R.Definition); Entry->SetNumberField(TEXT("quantity"),R.Quantity); BodyLoot.Add(MakeShared<FJsonValueObject>(Entry)); }
         Item->SetArrayField(TEXT("lootItems"),BodyLoot);
-        Item->SetStringField(TEXT("persistentId"),It->PersistentId);
+        Item->SetStringField(TEXT("persistentId"),It->PersistentId);Item->SetNumberField(TEXT("casinoTable"),It->CasinoTable?It->CasinoTable->TableIndex:-1);Item->SetNumberField(TEXT("casinoSeat"),It->CasinoSeat);
         Item->SetNumberField(TEXT("carryAlpha"),It->CarryAlpha);
         Item->SetNumberField(TEXT("team"),State ? State->Team : -1);
         Item->SetBoolField(TEXT("ready"),State && State->bReady);
@@ -838,7 +1041,13 @@ void UPersonaDiagnostics::Snapshot()
         Item->SetStringField(TEXT("head"),It->GetMesh()->GetBoneLocation(TEXT("head")).ToString());
         Item->SetStringField(TEXT("footL"),It->GetMesh()->GetBoneLocation(TEXT("foot_l")).ToString());
         Item->SetStringField(TEXT("armL"),It->GetMesh()->GetBoneLocation(TEXT("upperarm_l")).ToString());
-        Item->SetStringField(TEXT("armR"),It->GetMesh()->GetBoneLocation(TEXT("upperarm_r")).ToString());
+        Item->SetStringField(TEXT("handR"),It->GetMesh()->GetSocketLocation(TEXT("hand_r")).ToString());Item->SetStringField(TEXT("armR"),It->GetMesh()->GetBoneLocation(TEXT("upperarm_r")).ToString());
+        if (It->Vehicle)
+        {
+            const FTransform SeatFrame = It->Vehicle->GetActorTransform();
+            for (const FName Joint : {FName(TEXT("lowerarm_l")), FName(TEXT("lowerarm_r")), FName(TEXT("hand_l")), FName(TEXT("hand_r"))})
+                Item->SetStringField(Joint.ToString(), SeatFrame.InverseTransformPosition(It->GetMesh()->GetBoneLocation(Joint)).ToString());
+        }
         Item->SetStringField(TEXT("legL"),It->GetMesh()->GetBoneLocation(TEXT("thigh_l")).ToString());
         Item->SetStringField(TEXT("legR"),It->GetMesh()->GetBoneLocation(TEXT("thigh_r")).ToString());
         Item->SetStringField(TEXT("mesh"),GetNameSafe(It->GetMesh()->GetSkeletalMeshAsset()));

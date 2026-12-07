@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "PersonaItemState.generated.h"
+namespace PersonaInventory { inline constexpr int32 SlotCount=8; }
 
 UENUM(BlueprintType)
 enum class EPersonaChamber : uint8 { Empty, Live, Spent };
@@ -21,6 +22,7 @@ struct FPersonaInventoryRecord
     UPROPERTY() FString ActorClass;
     UPROPERTY() FString Definition;
     UPROPERTY() FString Id;
+    UPROPERTY() FString TrialRun;
     UPROPERTY(BlueprintReadOnly) int32 Quantity = 1;
     UPROPERTY() FPersonaWeaponState Weapon;
     // Nested portable containers use a tagged JSON payload to avoid recursive
